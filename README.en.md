@@ -4,14 +4,19 @@
 
 The taskbar has sat still for thirty years. Let it sing.
 
-**Download:** [installer](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.3-Setup.exe)
-or [portable zip](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.3-portable.zip)
+**Download:** [installer](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.4-Setup.exe)
+or [portable zip](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.4-portable.zip)
 (Windows 10 2004 or later, or Windows 11, 64-bit; no .NET to install).
 
 **Website:** [musicbar.truclv.com](https://musicbar.truclv.com), with the community **gallery**
 (skins, visualizers, LED strips) to download from or share yours.
 
 **What's new**
+
+**2.0.4** · 14 Dec 2026
+- [x] Decoration skins: still pretty with no music, still there when you stop it
+- [x] 4 new decoration skins in the gallery, morning to night with your PC's real clock
+- [x] Visualizers, LED strips and progress bars each land in their own tab
 
 **2.0.3** · 30 Nov 2026
 - [x] Share skins with animations to the gallery from the app; their files go along
@@ -23,18 +28,13 @@ or [portable zip](https://github.com/lvt1693/music-bar/releases/latest/download/
 - [x] Gallery skins can carry animations; Apply fetches everything
 - [x] Downloading a skin in the browser gives a zip with its animations
 
-**2.0.1** · 27 Nov 2026
-- [x] Skins can carry Lottie, SVG and picture layers, even as the progress bar
-- [x] A new installer; uninstalling asks whether to delete your settings too
-- [x] No more sudden exits while music plays
-
 Older versions are in the [CHANGELOG](CHANGELOG.md) (in Vietnamese; each
 [release](https://github.com/lvt1693/music-bar/releases) on GitHub ends with a paragraph in English).
 
 ![A blazing katana sits inside the taskbar, then bursts up out of it, followed by a laser, floating lanterns and magma](docs/skins-2.0.gif)
 
 The 2.0 promo film (67 s, sound on): [watch it on the website](https://musicbar.truclv.com/download#film)
-or [download the mp4](https://github.com/lvt1693/music-bar/releases/download/v2.0.3/musicbar-promo-2.0.mp4).
+or [download the mp4](https://github.com/lvt1693/music-bar/releases/download/v2.0.4/musicbar-promo-2.0.mp4).
 
 Music plays all day and the taskbar only shows a clock. MusicBar turns the whole width of the
 taskbar into a progress bar that takes its colors from the cover art and moves with the music
@@ -64,6 +64,10 @@ Vietnamese.
   keeps its own palette, and you can make your own skins (more below). In the settings they sit
   in four tabs: Progress, Visualizers, RGB LED strip, Skins; hover a tile and the line below
   describes it.
+- **Or a decoration skin:** it stays pretty with no music playing and stays put when you stop it. A
+  whale gliding over a sea of clouds, an old town lighting its lanterns, the Earth turning under the
+  taskbar; skins know the real time, so morning, noon, evening and night follow your PC's clock. Get
+  them in the gallery's Decoration tab.
 - **Taskbar on any edge:** bottom, top, or standing on the left or right. On a vertical taskbar
   the progress runs bottom to top, the cover and ⏮ ⏯ ⏭ stack, the lyrics show one word per line,
   and the song card and control center open to the side.
@@ -199,6 +203,10 @@ draws, even as the progress bar (a character flying along with the song; Direct3
 **Import a skin…** adds your own. Can't write shaders? Paste the [skin guide](docs/skins.md) into
 ChatGPT / Claude / Gemini with a description of what you want: it has a ready-made prompt.
 
+The `//! kind` line at the top of the file puts a skin in its tab: `progress`, `visualizer`, `led` (the
+LED strip) or `skin`, a decoration that runs with no music too (from 2.0.4). Add `//! daytime` and the
+skin can read the PC's time of day (`daytime()`), to turn day into night with the real clock.
+
 **Skin renderer** (Settings → General): **Automatic** by default. A skin that fits pixel shader 3.0 is drawn
 as a WPF effect as before (the lightest way); one too big for it moves to **Direct3D 11** on its own (shader
 model 5, next to no size limit, about 35 MB more RAM only while that skin runs). Always Direct3D 11 and
@@ -206,7 +214,7 @@ Classic only can be picked too.
 
 ## Install
 
-- **Installer** (`MusicBar-2.0.3-Setup.exe`): installs for your account only, in
+- **Installer** (`MusicBar-2.0.4-Setup.exe`): installs for your account only, in
   `%LOCALAPPDATA%\Programs\MusicBar` (change it under *Choose folder and shortcuts*), no admin prompt,
   with a Start menu entry (and a desktop shortcut if you like), and uninstalls from Settings → Apps,
   with a box to also delete your settings and downloaded skins. Before installing over it or uninstalling, MusicBar is asked to quit, so
@@ -218,7 +226,7 @@ Classic only can be picked too.
   (then your choice stays). A normal exit only hands back what MusicBar holds while it runs (the
   transparent taskbar, the folded tray, the light or dark mode it switched); a taskbar size or
   alignment you chose in MusicBar stays, since that was your choice.
-- **Portable** (`MusicBar-2.0.3-portable.zip`): unzip anywhere and run `MusicBar.exe`.
+- **Portable** (`MusicBar-2.0.4-portable.zip`): unzip anywhere and run `MusicBar.exe`.
 
 **Updates:** from 1.4 on, MusicBar checks for a new version every time it starts (from 1.8.2 it asks
 [musicbar.truclv.com](https://musicbar.truclv.com) first and downloads the installer from there, GitHub when the site can't be reached) (and once a day while
@@ -423,7 +431,7 @@ C++" workload) for the Windows 11 taskbar module.
 ```powershell
 dotnet build src/MusicBar/MusicBar.csproj
 dotnet run --project src/MusicBar -- --demo
-.\installer\build.ps1 -Version 2.0.3     # into artifacts\: Setup.exe (setup window + Inno Setup 6) and portable.zip
+.\installer\build.ps1 -Version 2.0.4     # into artifacts\: Setup.exe (setup window + Inno Setup 6) and portable.zip
 ```
 
 ## Inside
@@ -473,7 +481,7 @@ installer/                      Inno Setup + build.ps1;  SetupUI/ the setup wind
 
 The 2.0 promo film (67 s, in Vietnamese with captions) plays on the
 [download page](https://musicbar.truclv.com/download#film), and the mp4 is in the
-[release](https://github.com/lvt1693/music-bar/releases/download/v2.0.3/musicbar-promo-2.0.mp4). The skins, the
+[release](https://github.com/lvt1693/music-bar/releases/download/v2.0.4/musicbar-promo-2.0.mp4). The skins, the
 year-in-music cards (with stats made up for the film) and the settings window in it are drawn by the app's own code;
 the assistant and her room are a 3D scene built with three.js and rendered on a GPU, and
 [HyperFrames](https://hyperframes.heygen.com) puts it all together. The film's production files are not in this repo.

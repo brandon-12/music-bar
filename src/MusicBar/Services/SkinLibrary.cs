@@ -13,13 +13,30 @@ using MusicBar.Models;
 namespace MusicBar.Services;
 
 /// <summary>
+/// What a skin is for, from "//! kind: ...": it decides the tab it is listed under and how it behaves with no music.
+/// <list type="bullet">
+/// <item>progress (also no kind, or one not known): shows where the song is.</item>
+/// <item>visualizer: moves with the music.</item>
+/// <item>led: an RGB LED strip (listed with the built-in strips).</item>
+/// <item>skin (also decor): a decoration, made to look good with no music at all. It stays on when nothing plays (even
+/// with "hide when no music is playing"), and its clock and frames keep their full pace then (2.0.4).</item>
+/// </list>
+/// </summary>
+public enum SkinKind { Progress, Visualizer, Led, Decor }
+
+/// <summary>
 /// A skin as MusicBar knows it: what its header says, and its compiled shader (or why it didn't compile).
 /// <paramref name="Headroom"/>: how far (DIPs) it may draw above the taskbar, from "//! headroom: N"; 0 for most.
 /// </summary>
-public sealed record SkinInfo(string File, string Name, string Author, string Description, bool Visualizer, byte[]? Bytecode, string? Error, int Headroom = 0,
+public sealed record SkinInfo(string File, string Name, string Author, string Description, SkinKind Kind, byte[]? Bytecode, string? Error, int Headroom = 0,
                               SkinFeatures? Features = null)
 {
     public bool Works => Bytecode != null;
+
+    /// <summary>Moves with the music rather than showing progress (a visualizer or an LED strip): its previews get made-up music.</summary>
+    public bool Visualizer => Kind is SkinKind.Visualizer or SkinKind.Led;
+
+    public bool Decor => Kind == SkinKind.Decor;
 }
 
 /// <summary>
@@ -27,12 +44,14 @@ public sealed record SkinInfo(string File, string Name, string Author, string De
 /// "//! feedback" (it reads its own previous frame), "//! feedback: state" (two passes a frame: one works out the
 /// state it keeps, one paints the picture from it), "//! cover" (the song's cover as a picture to sample),
 /// "//! bloom: strength [threshold]" (a soft glow round what is bright, several passes on the card),
-/// "//! layer: ..." (a picture laid over or under what the shader paints; see <see cref="SkinLayerSpec"/>).
+/// "//! layer: ..." (a picture laid over or under what the shader paints; see <see cref="SkinLayerSpec"/>),
+/// "//! daytime" (2.0.4: the PC's local clock, daytime() in hours, so a scene can follow the real day; every 2.0
+/// engine skin gets it, this line asks for the engine when nothing else does).
 /// </summary>
 public sealed record SkinFeatures(bool Feedback, bool StatePass, bool Cover, float Bloom, float BloomThreshold,
-                                  IReadOnlyList<SkinLayerSpec>? Layers = null)
+                                  IReadOnlyList<SkinLayerSpec>? Layers = null, bool Daytime = false)
 {
-    public bool Any => Feedback || Cover || Bloom > 0 || HasLayers;
+    public bool Any => Feedback || Cover || Bloom > 0 || HasLayers || Daytime;
     public bool HasLayers => Layers is { Count: > 0 };
 }
 
@@ -204,7 +223,11 @@ public static class SkinLibrary
     /// </summary>
     static readonly string EnginePrelude11 = Prelude11.Replace(
         "float2 musicbarSpan : packoffset(c10);",
-        "float2 musicbarSpan : packoffset(c10);\n    float4 musicbarBar : packoffset(c11);\n    float4 musicbarV2 : packoffset(c12);\n    float4 musicbarLayers : packoffset(c13);") + """
+        "float2 musicbarSpan : packoffset(c10);\n    float4 musicbarBar : packoffset(c11);\n    float4 musicbarV2 : packoffset(c12);\n    float4 musicbarLayers : packoffset(c13);\n    float4 musicbarClock : packoffset(c14);") + """
+        #define MUSICBAR_DAYTIME 1
+        float daytime() { return musicbarClock.x; }
+        float yearday() { return musicbarClock.y; }
+        bool weekend() { return musicbarClock.z > 0.5; }
         Texture2D musicbarPrev : register(t2);
         Texture2D musicbarCover : register(t3);
         Texture2D musicbarLayerBack : register(t4);
@@ -226,8 +249,11 @@ public static class SkinLibrary
 
         """;
 
-    /// <summary>The same names on WPF (no previous frame, no cover, no second pass), so such a skin still compiles there.</summary>
+    /// <summary>The same names on WPF (no previous frame, no cover, no second pass, no clock: mid afternoon), so such a skin still compiles there.</summary>
     static readonly string EnginePrelude = HeadroomPrelude + """
+        float daytime() { return 15.0; }
+        float yearday() { return 180.0; }
+        bool weekend() { return false; }
         float4 previous(float2 uv) { return float4(0, 0, 0, 0); }
         bool statePass() { return false; }
         float frameDelta() { return 1.0 / 60.0; }
@@ -246,7 +272,7 @@ public static class SkinLibrary
     /// <summary>What the header asks of the 2.0 engine (null when nothing).</summary>
     public static SkinFeatures? FeaturesOf(string source)
     {
-        bool feedback = false, state = false, cover = false;
+        bool feedback = false, state = false, cover = false, daytime = false;
         float bloom = 0, threshold = 0.6f;
         List<SkinLayerSpec>? layers = null;
         foreach (var raw in source.Split('\n').Take(40))
@@ -270,6 +296,9 @@ public static class SkinLibrary
                 case "cover":
                     cover = value is not ("off" or "no" or "0");
                     break;
+                case "daytime":
+                    daytime = value is not ("off" or "no" or "0");
+                    break;
                 case "bloom":
                     var parts = value.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
                     if (parts.Length > 0 && float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var b)) bloom = Math.Clamp(b, 0, 4);
@@ -277,7 +306,7 @@ public static class SkinLibrary
                     break;
             }
         }
-        var f = new SkinFeatures(feedback, feedback && state, cover, bloom, threshold, layers);
+        var f = new SkinFeatures(feedback, feedback && state, cover, bloom, threshold, layers, daytime);
         return f.Any ? f : null;
     }
 
@@ -382,7 +411,7 @@ public static class SkinLibrary
         }
         catch (IOException ex)
         {
-            return new SkinInfo(Path.GetFileName(path), Path.GetFileNameWithoutExtension(path), "", "", false, null, ex.Message);
+            return new SkinInfo(Path.GetFileName(path), Path.GetFileNameWithoutExtension(path), "", "", SkinKind.Progress, null, ex.Message);
         }
         var info = Read(Path.GetFileName(path), source, compile);
         if (info == null) return null;
@@ -445,7 +474,6 @@ public static class SkinLibrary
     static SkinInfo? Read(string file, string source, bool compile = true)
     {
         string name = Path.GetFileNameWithoutExtension(file), author = "", description = "";
-        bool visualizer = false;
         foreach (var raw in source.Split('\n').Take(40))
         {
             var line = raw.Trim();
@@ -459,13 +487,52 @@ public static class SkinLibrary
                 case "name": name = value; break;
                 case "author": author = value; break;
                 case "description": description = value; break;
-                case "kind": visualizer = value.Equals("visualizer", StringComparison.OrdinalIgnoreCase); break;
             }
         }
         string? error = null;
         var bytecode = Kept(source) ?? (compile ? CompileKept(source, out error) : null);
         if (bytecode == null && !compile) return null;
-        return new SkinInfo(file, name, author, description, visualizer, bytecode, error, HeadroomOf(source), FeaturesOf(source));
+        return new SkinInfo(file, name, author, description, KindOf(source), bytecode, error, HeadroomOf(source), FeaturesOf(source));
+    }
+
+    /// <summary>What a skin is for, from its header's "//! kind: ..." (progress when it has none or one not known).</summary>
+    public static SkinKind KindOf(string source)
+    {
+        foreach (var raw in source.Split('\n').Take(40))
+        {
+            var line = raw.Trim();
+            if (!line.StartsWith("//!", StringComparison.Ordinal)) continue;
+            int colon = line.IndexOf(':');
+            if (colon < 0 || !line[3..colon].Trim().Equals("kind", StringComparison.OrdinalIgnoreCase)) continue;
+            return ParseKind(line[(colon + 1)..]);
+        }
+        return SkinKind.Progress;
+    }
+
+    public static SkinKind ParseKind(string? value) => (value ?? "").Trim().ToLowerInvariant() switch
+    {
+        "visualizer" => SkinKind.Visualizer,
+        "led" => SkinKind.Led,
+        "skin" or "decor" or "decoration" => SkinKind.Decor,
+        _ => SkinKind.Progress,
+    };
+
+    /// <summary>The kind of a skin in the folder, read from its header alone (no compiling); progress when it can't be read.</summary>
+    public static SkinKind KindOfFile(string file)
+    {
+        try
+        {
+            var path = Path.Combine(Folder, Path.GetFileName(file));
+            if (!File.Exists(path)) return SkinKind.Progress;
+            using var reader = new StreamReader(path);
+            var head = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 && reader.ReadLine() is { } line; i++) head.Append(line).Append('\n');
+            return KindOf(head.ToString());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return SkinKind.Progress;
+        }
     }
 
     static string KeptFolder => Path.Combine(AppPaths.DataDir, "Cache", "Skins");

@@ -3,6 +3,33 @@
 Mới nhất ở trên. Bản cài và bản portable của từng bản có ở trang
 [Releases](https://github.com/lvt1693/music-bar/releases).
 
+## 2.0.4 · 14/12/2026
+
+**Mới**
+
+- **Skin trang trí:** loại skin thứ tư, ghi `//! kind: skin` ở đầu file. Không mở nhạc vẫn đẹp, tắt nhạc vẫn ở
+  lại: tạm dừng, tắt nhạc hay để máy rảnh thì cảnh vẫn chạy đều, không đứng hình, không bị ẩn. Skin trang trí nằm ở
+  tab Skin trong Cài đặt và tab Skin trang trí trên kho.
+- **Skin nào về tab nấy:** thanh tiến trình, visualizer, dải LED và skin trang trí giờ xếp theo dòng `//! kind` của
+  chính skin, hết cảnh visualizer với dải LED dồn cục ở tab Skin. Nút nhập skin, skin mẫu, mở thư mục và hướng dẫn
+  có ở cả bốn tab.
+- **Skin biết giờ thật:** skin ghi `//! daytime` đọc được giờ trên máy (`daytime()`, `yearday()`, `weekend()`),
+  sáng ra bình minh, trưa nắng, chiều vàng, tối lên đèn theo đúng đồng hồ nhà bạn. Cách dùng ở
+  [docs/skins.md](docs/skins.md).
+- **4 skin trang trí mới trên kho:** Cá Voi Mây (cá voi lượn trên biển mây, ngang qua hải đăng), Phố Cổ Tí Hon (phố
+  Hội An thu nhỏ, đèn lồng, thuyền hoa đăng), Bình Minh Từ Quỹ Đạo (Trái Đất xoay ngay dưới taskbar, cực quang, mặt
+  trời mọc đúng giờ) và Đồng Cỏ Đom Đóm (bé cáo ngủ dưới gốc cây cổ thụ, đom đóm bay kín đồng). Cả bốn theo giờ thật
+  và cần bản 2.0.4; bản cũ hơn không thấy chúng trong kho.
+- **Skin vẽ tràn mờ đi khi rê chuột tới:** chuột tới chỗ skin đang vẽ dày trên màn hình nền thì hình mờ xuống để
+  bạn nhìn rõ và bấm được thứ bên dưới (cảm ơn @NgocTuan0208, #23). Bản này thu vùng nhạy lại cho khỏi lấn xuống
+  taskbar, và mờ mượt cả lúc nhạc đang dừng.
+
+**Sửa lỗi**
+
+- Hai màn hình cùng cỡ giờ chạy chung một nhịp skin, hình Lottie không còn giật lùi (cảm ơn @NgocTuan0208, #23).
+- Skin đặt trên kiểu Classic từng đứng hình khi tạm dừng nhạc, rồi chạy giật như 4 khung hình một giây. Giờ nó vẫn
+  trôi đều.
+
 ## 2.0.3 · 30/11/2026
 
 **Mới**

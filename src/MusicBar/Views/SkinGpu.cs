@@ -15,9 +15,12 @@ using MapFlags = Vortice.Direct3D11.MapFlags;
 namespace MusicBar.Views;
 
 /// <summary>What a skin is told for one frame, laid out register by register as WPF fills them (see SkinLibrary.Prelude11).</summary>
-[StructLayout(LayoutKind.Explicit, Size = 224)]
+[StructLayout(LayoutKind.Explicit, Size = 240)]
 public struct SkinInputs
 {
+    /// <summary>The local clock (c14, 2.0.4, for skins with "//! daytime"): x the hour of the day (0 to 24, with its
+    /// fraction), y the day of the year (1 to 366), z 1 on a weekend, w unused.</summary>
+    [FieldOffset(224)] public Vector4 Clock;
     /// <summary>The 2.0 engine's inputs (c12): x the seconds since the last frame, y the pass (0 the state pass, 1 the
     /// picture), z the cover's width over its height, w 1 while there is a cover.</summary>
     [FieldOffset(192)] public Vector4 Engine;

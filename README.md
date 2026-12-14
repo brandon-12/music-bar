@@ -4,8 +4,8 @@
 
 Thanh taskbar nằm im ba mươi năm rồi. Cho nó hát đi.
 
-**Tải về:** [bản cài đặt](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.3-Setup.exe)
-hoặc [bản portable](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.3-portable.zip)
+**Tải về:** [bản cài đặt](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.4-Setup.exe)
+hoặc [bản portable](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.4-portable.zip)
 (Windows 10 2004 trở lên hoặc Windows 11, 64-bit, không cần cài .NET).
 
 **Hướng dẫn dùng:** [wiki tiếng Việt](https://github.com/lvt1693/music-bar/wiki), có ảnh từng tab cài
@@ -20,6 +20,11 @@ Thấy MusicBar hữu ích, muốn mời mình ly cà phê thì quét mã này n
 
 **Có gì mới**
 
+**2.0.4** · 14/12/2026
+- [x] Skin trang trí: không mở nhạc vẫn đẹp, tắt nhạc vẫn ở lại
+- [x] 4 skin trang trí mới trên kho, sáng trưa chiều tối theo đúng giờ máy
+- [x] Visualizer, dải LED, thanh tiến trình về đúng tab của mình
+
 **2.0.3** · 30/11/2026
 - [x] Chia sẻ skin có hình động lên kho ngay trong app, file đi kèm tự gửi theo
 - [x] Trang web cũng gửi được skin kèm hình động
@@ -30,17 +35,12 @@ Thấy MusicBar hữu ích, muốn mời mình ly cà phê thì quét mã này n
 - [x] Skin trên kho kèm được hình động, bấm Áp dụng là tải đủ
 - [x] Tải skin bằng trình duyệt thì được gói zip có sẵn hình động
 
-**2.0.1** · 27/11/2026
-- [x] Skin kèm được hình động Lottie, SVG, ảnh, làm được cả thanh tiến độ
-- [x] Bộ cài mới, gỡ thì hỏi có xoá luôn cài đặt không
-- [x] Hết tự tắt ngang khi đang phát nhạc
-
 Các bản cũ hơn xem ở [CHANGELOG](CHANGELOG.md).
 
 ![Thanh katana rực lửa nằm trong taskbar rồi bùng lên khỏi nó, tiếp theo là laser, đèn hoa đăng và dung nham](docs/skins-2.0.gif)
 
 Phim giới thiệu bản 2.0 (67 giây, bật tiếng lên nhé): [xem trên web](https://musicbar.truclv.com/download#film)
-hoặc [tải file mp4](https://github.com/lvt1693/music-bar/releases/download/v2.0.3/musicbar-promo-2.0.mp4).
+hoặc [tải file mp4](https://github.com/lvt1693/music-bar/releases/download/v2.0.4/musicbar-promo-2.0.mp4).
 
 Nhạc phát cả ngày mà taskbar chỉ biết hiện mỗi cái đồng hồ. MusicBar biến cả chiều ngang
 taskbar thành một thanh tiến trình đổi màu theo ảnh bìa và nhún nhảy theo nhạc thật, đặt ảnh
@@ -63,6 +63,9 @@ MusicBar đọc thẳng VLC. Không có nhạc thì nó lặn mất, taskbar v�
   và 10 hiệu ứng **dải LED RGB** như dải LED gaming dán dưới màn hình. Mỗi kiểu nhớ bảng màu
   riêng, và tự làm skin được (chi tiết ở dưới). Trong cài đặt chúng nằm gọn trong 4 tab: Thanh
   tiến trình, Visualizer, Dải LED RGB, Skin; rê chuột lên ô nào thì dòng bên dưới tả ô đó.
+- **Hoặc một skin trang trí:** không mở nhạc vẫn đẹp, tắt nhạc vẫn ở lại. Cá voi lượn trên biển mây,
+  phố cổ lên đèn lồng, Trái Đất xoay dưới taskbar; skin biết giờ thật nên sáng, trưa, chiều, tối theo
+  đúng đồng hồ máy bạn. Lấy ở tab Skin trang trí trên kho.
 - **Taskbar nằm đâu cũng chạy:** dưới, trên, hay dựng dọc bên trái / bên phải. Taskbar dọc thì
   thanh tiến trình chạy từ dưới lên, ảnh bìa và nút ⏮ ⏯ ⏭ xếp chồng, lời bài hát hiện mỗi chữ
   một dòng, còn thẻ bài hát và Control Center mở sang bên cạnh.
@@ -191,6 +194,10 @@ Synthwave); **Nhập skin…** để thêm file của bạn. Không biết viế
 [hướng dẫn skin](docs/skins.md) cho ChatGPT / Claude / Gemini kèm mô tả thứ bạn muốn: trong đó có
 sẵn câu lệnh để dán.
 
+Dòng `//! kind` đầu file cho skin vào đúng tab: `progress` (thanh tiến trình), `visualizer`, `led`
+(dải LED) hay `skin`, loại trang trí chạy cả khi không có nhạc (từ 2.0.4). Thêm `//! daytime` là
+skin đọc được giờ trên máy (`daytime()`), để tự chuyển ngày đêm theo đồng hồ thật.
+
 **Bộ vẽ skin** (Cài đặt → Chung): mặc định **Tự động**, skin nào vừa với pixel shader 3.0 thì vẽ bằng
 hiệu ứng của WPF như trước (nhẹ nhất), skin quá lớn so với nó thì tự chuyển sang **Direct3D 11** (shader
 model 5, gần như không giới hạn độ lớn, tốn thêm khoảng 35 MB RAM chỉ trong lúc skin đó chạy). Chọn được
@@ -198,7 +205,7 @@ Luôn dùng Direct3D 11 hoặc Chỉ cách cũ.
 
 ## Cài
 
-- **Bản cài đặt** (`MusicBar-2.0.3-Setup.exe`): cài cho riêng tài khoản của bạn vào
+- **Bản cài đặt** (`MusicBar-2.0.4-Setup.exe`): cài cho riêng tài khoản của bạn vào
   `%LOCALAPPDATA%\Programs\MusicBar` (đổi được ở *Tùy chỉnh thư mục, lối tắt*), không hỏi quyền admin,
   có mục trong Start (thêm lối tắt màn hình nền nếu muốn) và gỡ được trong Cài đặt → Ứng dụng; lúc gỡ có ô
   xoá luôn cài đặt và skin đã tải. Cài đè hay gỡ đi thì MusicBar được báo thoát trước, để trả taskbar
@@ -210,7 +217,7 @@ Luôn dùng Direct3D 11 hoặc Chỉ cách cũ.
   được giữ). Thoát app bình thường thì chỉ trả những gì MusicBar giữ lúc đang chạy (taskbar trong
   suốt, khay gộp, chế độ sáng / tối nó tự đổi); cỡ và kiểu căn taskbar bạn chọn trong MusicBar vẫn
   để nguyên vì đó là lựa chọn của bạn.
-- **Bản portable** (`MusicBar-2.0.3-portable.zip`): giải nén ra đâu cũng được, chạy
+- **Bản portable** (`MusicBar-2.0.4-portable.zip`): giải nén ra đâu cũng được, chạy
   `MusicBar.exe`.
 
 **Cập nhật:** từ bản 1.4, MusicBar tự xem có bản mới mỗi lần chạy (từ 1.8.2 hỏi
@@ -399,7 +406,7 @@ C++") cho module taskbar Windows 11.
 ```powershell
 dotnet build src/MusicBar/MusicBar.csproj
 dotnet run --project src/MusicBar -- --demo
-.\installer\build.ps1 -Version 2.0.3     # ra artifacts\: Setup.exe (cửa sổ cài + Inno Setup 6) và portable.zip
+.\installer\build.ps1 -Version 2.0.4     # ra artifacts\: Setup.exe (cửa sổ cài + Inno Setup 6) và portable.zip
 ```
 
 ## Bên trong
@@ -449,7 +456,7 @@ installer/                      Inno Setup + build.ps1;  SetupUI/ cửa sổ cà
 
 Phim giới thiệu bản 2.0 (67 giây, tiếng Việt có phụ đề) chiếu ở
 [trang tải về](https://musicbar.truclv.com/download#film), file mp4 nằm trong
-[release](https://github.com/lvt1693/music-bar/releases/download/v2.0.3/musicbar-promo-2.0.mp4). Skin, thẻ tổng kết
+[release](https://github.com/lvt1693/music-bar/releases/download/v2.0.4/musicbar-promo-2.0.mp4). Skin, thẻ tổng kết
 năm (số liệu bịa cho phim) và cửa sổ cài đặt trong phim đều do chính code của app vẽ ra; cô trợ lý và căn phòng là
 cảnh 3D dựng bằng three.js, render trên GPU, rồi ghép lại bằng [HyperFrames](https://hyperframes.heygen.com). Phần
 dựng phim không nằm trong repo này.
