@@ -40,7 +40,7 @@ Các bản cũ hơn xem ở [CHANGELOG](CHANGELOG.md).
 ![Thanh katana rực lửa nằm trong taskbar rồi bùng lên khỏi nó, tiếp theo là laser, đèn hoa đăng và dung nham](docs/skins-2.0.gif)
 
 Phim giới thiệu bản 2.0 (67 giây, bật tiếng lên nhé): [xem trên web](https://musicbar.truclv.com/download#film)
-hoặc [tải file mp4](https://github.com/lvt1693/music-bar/releases/download/v2.0.4/musicbar-promo-2.0.mp4).
+hoặc [tải file mp4](https://github.com/lvt1693/music-bar/releases/download/v2.0.3/musicbar-promo-2.0.mp4).
 
 Nhạc phát cả ngày mà taskbar chỉ biết hiện mỗi cái đồng hồ. MusicBar biến cả chiều ngang
 taskbar thành một thanh tiến trình đổi màu theo ảnh bìa và nhún nhảy theo nhạc thật, đặt ảnh
@@ -456,7 +456,7 @@ installer/                      Inno Setup + build.ps1;  SetupUI/ cửa sổ cà
 
 Phim giới thiệu bản 2.0 (67 giây, tiếng Việt có phụ đề) chiếu ở
 [trang tải về](https://musicbar.truclv.com/download#film), file mp4 nằm trong
-[release](https://github.com/lvt1693/music-bar/releases/download/v2.0.4/musicbar-promo-2.0.mp4). Skin, thẻ tổng kết
+[release](https://github.com/lvt1693/music-bar/releases/download/v2.0.3/musicbar-promo-2.0.mp4). Skin, thẻ tổng kết
 năm (số liệu bịa cho phim) và cửa sổ cài đặt trong phim đều do chính code của app vẽ ra; cô trợ lý và căn phòng là
 cảnh 3D dựng bằng three.js, render trên GPU, rồi ghép lại bằng [HyperFrames](https://hyperframes.heygen.com). Phần
 dựng phim không nằm trong repo này.

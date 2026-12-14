@@ -34,7 +34,7 @@ Older versions are in the [CHANGELOG](CHANGELOG.md) (in Vietnamese; each
 ![A blazing katana sits inside the taskbar, then bursts up out of it, followed by a laser, floating lanterns and magma](docs/skins-2.0.gif)
 
 The 2.0 promo film (67 s, sound on): [watch it on the website](https://musicbar.truclv.com/download#film)
-or [download the mp4](https://github.com/lvt1693/music-bar/releases/download/v2.0.4/musicbar-promo-2.0.mp4).
+or [download the mp4](https://github.com/lvt1693/music-bar/releases/download/v2.0.3/musicbar-promo-2.0.mp4).
 
 Music plays all day and the taskbar only shows a clock. MusicBar turns the whole width of the
 taskbar into a progress bar that takes its colors from the cover art and moves with the music
@@ -481,7 +481,7 @@ installer/                      Inno Setup + build.ps1;  SetupUI/ the setup wind
 
 The 2.0 promo film (67 s, in Vietnamese with captions) plays on the
 [download page](https://musicbar.truclv.com/download#film), and the mp4 is in the
-[release](https://github.com/lvt1693/music-bar/releases/download/v2.0.4/musicbar-promo-2.0.mp4). The skins, the
+[release](https://github.com/lvt1693/music-bar/releases/download/v2.0.3/musicbar-promo-2.0.mp4). The skins, the
 year-in-music cards (with stats made up for the film) and the settings window in it are drawn by the app's own code;
 the assistant and her room are a 3D scene built with three.js and rendered on a GPU, and
 [HyperFrames](https://hyperframes.heygen.com) puts it all together. The film's production files are not in this repo.
