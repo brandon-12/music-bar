@@ -4,8 +4,8 @@
 
 Thanh taskbar nằm im ba mươi năm rồi. Cho nó hát đi.
 
-**Tải về:** [bản cài đặt](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.4-Setup.exe)
-hoặc [bản portable](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.4-portable.zip)
+**Tải về:** [bản cài đặt](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.5-Setup.exe)
+hoặc [bản portable](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.5-portable.zip)
 (Windows 10 2004 trở lên hoặc Windows 11, 64-bit, không cần cài .NET).
 
 **Hướng dẫn dùng:** [wiki tiếng Việt](https://github.com/lvt1693/music-bar/wiki), có ảnh từng tab cài
@@ -20,6 +20,11 @@ Thấy MusicBar hữu ích, muốn mời mình ly cà phê thì quét mã này n
 
 **Có gì mới**
 
+**2.0.5** · 18/12/2026
+- [x] Chia sẻ skin có headroom thì clip có cả phần nhô lên
+- [x] Ô skin có layer trong kho của app hiện đúng hình
+- [x] Kho tự làm preview cho skin 2.0, khung cao cho skin có headroom
+
 **2.0.4** · 14/12/2026
 - [x] Skin trang trí: không mở nhạc vẫn đẹp, tắt nhạc vẫn ở lại
 - [x] 4 skin trang trí mới trên kho, sáng trưa chiều tối theo đúng giờ máy
@@ -29,11 +34,6 @@ Thấy MusicBar hữu ích, muốn mời mình ly cà phê thì quét mã này n
 - [x] Chia sẻ skin có hình động lên kho ngay trong app, file đi kèm tự gửi theo
 - [x] Trang web cũng gửi được skin kèm hình động
 - [x] Kho soi kỹ từng file Lottie, SVG, ảnh trước khi nhận
-
-**2.0.2** · 29/11/2026
-- [x] Skin Girl on Cloud trên kho: cô bé cưỡi chổi bay theo bài, trời tự xoay ngày đêm, nắng mưa
-- [x] Skin trên kho kèm được hình động, bấm Áp dụng là tải đủ
-- [x] Tải skin bằng trình duyệt thì được gói zip có sẵn hình động
 
 Các bản cũ hơn xem ở [CHANGELOG](CHANGELOG.md).
 
@@ -205,7 +205,7 @@ Luôn dùng Direct3D 11 hoặc Chỉ cách cũ.
 
 ## Cài
 
-- **Bản cài đặt** (`MusicBar-2.0.4-Setup.exe`): cài cho riêng tài khoản của bạn vào
+- **Bản cài đặt** (`MusicBar-2.0.5-Setup.exe`): cài cho riêng tài khoản của bạn vào
   `%LOCALAPPDATA%\Programs\MusicBar` (đổi được ở *Tùy chỉnh thư mục, lối tắt*), không hỏi quyền admin,
   có mục trong Start (thêm lối tắt màn hình nền nếu muốn) và gỡ được trong Cài đặt → Ứng dụng; lúc gỡ có ô
   xoá luôn cài đặt và skin đã tải. Cài đè hay gỡ đi thì MusicBar được báo thoát trước, để trả taskbar
@@ -217,7 +217,7 @@ Luôn dùng Direct3D 11 hoặc Chỉ cách cũ.
   được giữ). Thoát app bình thường thì chỉ trả những gì MusicBar giữ lúc đang chạy (taskbar trong
   suốt, khay gộp, chế độ sáng / tối nó tự đổi); cỡ và kiểu căn taskbar bạn chọn trong MusicBar vẫn
   để nguyên vì đó là lựa chọn của bạn.
-- **Bản portable** (`MusicBar-2.0.4-portable.zip`): giải nén ra đâu cũng được, chạy
+- **Bản portable** (`MusicBar-2.0.5-portable.zip`): giải nén ra đâu cũng được, chạy
   `MusicBar.exe`.
 
 **Cập nhật:** từ bản 1.4, MusicBar tự xem có bản mới mỗi lần chạy (từ 1.8.2 hỏi
@@ -406,7 +406,7 @@ C++") cho module taskbar Windows 11.
 ```powershell
 dotnet build src/MusicBar/MusicBar.csproj
 dotnet run --project src/MusicBar -- --demo
-.\installer\build.ps1 -Version 2.0.4     # ra artifacts\: Setup.exe (cửa sổ cài + Inno Setup 6) và portable.zip
+.\installer\build.ps1 -Version 2.0.5     # ra artifacts\: Setup.exe (cửa sổ cài + Inno Setup 6) và portable.zip
 ```
 
 ## Bên trong

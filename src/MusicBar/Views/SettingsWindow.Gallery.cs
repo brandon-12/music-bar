@@ -27,7 +27,7 @@ public partial class SettingsWindow
 {
     public const int GalleryPage = 5;
 
-    sealed record GalleryTile(GalleryItem Item, Border Tile, SeekRenderer Engine, SkinView? Shader, Button Get);
+    sealed record GalleryTile(GalleryItem Item, Border Tile, SeekRenderer Engine, SkinView? Shader, Image? Picture, Button Get);
     sealed record ShareChoice(string Label, SkinInfo? Skin);
 
     Community? _community;
@@ -128,6 +128,7 @@ public partial class SettingsWindow
         if (colors.Length == 3) engine.SetColors(colors[0], colors[1], animate: false, colors[2]);
         else engine.SetColors(_songA, _songB, animate: false);
         SkinView? shader = null;
+        Image? picture = null;
         UIElement preview = engine;
         if (item.IsSkin)
         {
@@ -138,6 +139,18 @@ public partial class SettingsWindow
             var stage = new Grid();
             stage.Children.Add(engine);
             stage.Children.Add(shader);
+            if (HasLayerFiles(item))
+            {
+                // The gallery's picture of a skin with layer files, until it is installed here (PreviewSkinAsync): the
+                // bar along its bottom edge, like the live tiles, with the top of a tall picture cut off.
+                picture = new Image
+                {
+                    Stretch = Stretch.UniformToFill, VerticalAlignment = VerticalAlignment.Bottom,
+                    HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed,
+                };
+                RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
+                stage.Children.Add(picture);
+            }
             preview = stage;
         }
         else
@@ -147,8 +160,8 @@ public partial class SettingsWindow
 
         var get = new Button { Padding = new Thickness(12, 3, 12, 3), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         var tile = GalleryCard(preview, item.Name, $"{Loc.T("Set_Gal_By")} {item.Author} · {Loc.T("Set_Gal_Downloads", item.Downloads)}", get);
-        if (shader is { } view) _pendingPreviews[tile] = () => PreviewSkinAsync(item, view, ct);
-        var entry = new GalleryTile(item, tile, engine, shader, get);
+        if (shader is { } view) _pendingPreviews[tile] = () => PreviewSkinAsync(item, view, picture, ct);
+        var entry = new GalleryTile(item, tile, engine, shader, picture, get);
         PaintGet(entry);
         get.Click += async (_, e) =>
         {
@@ -164,16 +177,72 @@ public partial class SettingsWindow
     }
 
     /// <summary>A skin's preview: its code fetched and compiled off the UI thread, then running in the tile.</summary>
-    async Task PreviewSkinAsync(GalleryItem item, SkinView shader, CancellationToken ct)
+    async Task PreviewSkinAsync(GalleryItem item, SkinView shader, Image? picture, CancellationToken ct)
     {
         try
         {
+            // A skin with layer files can only be shown with them. Run bare, it draws what it draws when its files
+            // are missing (often a warning stripe), so the tile runs the copy installed here, layers and all, and
+            // until there is one it shows the gallery's picture of the skin (#19).
+            if (HasLayerFiles(item))
+            {
+                if (await Task.Run(() => InstalledWithLayers(item), ct) is { } local)
+                {
+                    if (ct.IsCancellationRequested) return;
+                    if (picture != null) picture.Visibility = Visibility.Collapsed;
+                    shader.SetSkin(local);
+                    return;
+                }
+                if (picture != null && item.PreviewUrl != null && await Hub.ImageAsync(item.PreviewUrl, ct) is { } bytes
+                    && !ct.IsCancellationRequested && DecodePicture(bytes, 480) is { } image)
+                {
+                    picture.Source = image;
+                    picture.Visibility = Visibility.Visible;
+                    return;
+                }
+            }
             var bytecode = await Hub.PreviewShaderAsync(item, ct);
             if (bytecode != null && !ct.IsCancellationRequested)
                 shader.SetSkin(new SkinInfo("gallery:" + item.Slug, item.Name, item.Author, item.Description, SkinLibrary.ParseKind(item.Category), bytecode, null));
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or InvalidDataException or DecoderFallbackException or IOException)
         {
+        }
+    }
+
+    /// <summary>A gallery skin that draws with layer files (Lottie, SVG, pictures) kept beside it.</summary>
+    static bool HasLayerFiles(GalleryItem item) => item.IsSkin && item.Assets is { Count: > 0 };
+
+    /// <summary>
+    /// The copy installed here of a gallery skin with layer files, when it is the gallery's version and all its files
+    /// are beside it, compiled: a tile can run that one with its layers. Null otherwise. Off the UI thread.
+    /// </summary>
+    SkinInfo? InstalledWithLayers(GalleryItem item)
+    {
+        if (!UpToDate(item)) return null;
+        var file = LookPresets.SafeName(item.Slug) + ".hlsl";
+        var folder = SkinLibrary.AssetFolder(file);
+        if (item.Assets!.Any(a => !File.Exists(Path.Combine(folder, a.Name)))) return null;
+        return SkinLibrary.Load(file) is { Bytecode: not null, Error: null } info ? info : null;
+    }
+
+    /// <summary>A picture from the server for a tile, decoded small; null when it isn't one WPF can read.</summary>
+    static BitmapImage? DecodePicture(byte[] bytes, int width)
+    {
+        try
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = width;
+            image.StreamSource = new MemoryStream(bytes);
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch (Exception ex) when (ex is NotSupportedException or FileFormatException or InvalidOperationException or ArgumentException)
+        {
+            return null;
         }
     }
 
@@ -231,7 +300,7 @@ public partial class SettingsWindow
             // The item as the gallery has it this moment: a tile loaded earlier may carry an older checksum.
             var entry = _galleryTiles.FirstOrDefault(t => t.Item.Slug == slug) is { } tile
                 ? tile with { Item = item }
-                : new GalleryTile(item, new Border(), new SeekRenderer(), null, new Button());
+                : new GalleryTile(item, new Border(), new SeekRenderer(), null, null, new Button());
             await InstallAsync(entry);
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
@@ -279,6 +348,8 @@ public partial class SettingsWindow
                 if (fetched && _s.Skin == name + ".hlsl") _s.Skin = "";
                 _s.Skin = name + ".hlsl";
                 BuildSkinTiles();
+                // Its layer files are here now: the tile runs the skin with them instead of showing its picture.
+                if (HasLayerFiles(t.Item) && t.Shader is { } view) _ = PreviewSkinAsync(t.Item, view, t.Picture, CancellationToken.None);
             }
             else if (LookPresets.List().FirstOrDefault(p => p.File == name + ".json") is { } preset)
             {
@@ -565,16 +636,36 @@ public partial class SettingsWindow
     // The gallery's animated preview, made as the admin's capture tool makes them: 6 s at 30 frames a second, 760 × 84,
     // the made-up song moving from 18 % to 82 % of the way through.
     const int ClipW = 760, ClipH = 84, ClipFps = 30, ClipFrames = 6 * ClipFps;
+    // A skin with headroom gets the gallery's tall card: 760 × 332, the bar along the bottom and what it draws above it
+    // over the desktop's colour, as the gallery's other tall previews (and the website's own clipper) show them.
+    const int TallClipH = 332;
+    static readonly Color ClipDesktop = Color.FromRgb(0x16, 0x1C, 0x28);
 
     /// <summary>A grabbed picture as one frame of the clip: ClipW × ClipH BGRA, top row first, whatever the screen's scale.</summary>
-    static byte[] ClipPixels(BitmapSource shot)
+    static byte[] ClipPixels(BitmapSource shot) => ClipPixels(shot, ClipH, ClipH);
+
+    /// <summary>
+    /// A grabbed picture as one frame of a clip <paramref name="frameH"/> rows tall: scaled to ClipW × <paramref name="drawnH"/>,
+    /// at the bottom of the frame, the desktop's colour above it (or its top cut off when it is taller).
+    /// </summary>
+    static byte[] ClipPixels(BitmapSource shot, int drawnH, int frameH)
     {
         BitmapSource source = shot;
-        if (source.PixelWidth != ClipW || source.PixelHeight != ClipH)
-            source = new TransformedBitmap(source, new ScaleTransform((double)ClipW / source.PixelWidth, (double)ClipH / source.PixelHeight));
+        if (source.PixelWidth != ClipW || source.PixelHeight != drawnH)
+            source = new TransformedBitmap(source, new ScaleTransform((double)ClipW / source.PixelWidth, (double)drawnH / source.PixelHeight));
         if (source.Format != PixelFormats.Bgra32) source = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
-        var pixels = new byte[ClipW * ClipH * 4];
-        source.CopyPixels(new Int32Rect(0, 0, ClipW, ClipH), pixels, ClipW * 4, 0);
+        var pixels = new byte[ClipW * frameH * 4];
+        int pad = Math.Max(0, frameH - drawnH), cut = Math.Max(0, drawnH - frameH);
+        for (int i = 0; i < pad * ClipW; i++)
+        {
+            pixels[i * 4] = ClipDesktop.B;
+            pixels[i * 4 + 1] = ClipDesktop.G;
+            pixels[i * 4 + 2] = ClipDesktop.R;
+            pixels[i * 4 + 3] = 255;
+        }
+        var drawn = new byte[ClipW * (drawnH - cut) * 4];
+        source.CopyPixels(new Int32Rect(0, cut, ClipW, drawnH - cut), drawn, ClipW * 4, 0);
+        Buffer.BlockCopy(drawn, 0, pixels, pad * ClipW * 4, drawn.Length);
         return pixels;
     }
 
@@ -628,7 +719,16 @@ public partial class SettingsWindow
     /// </summary>
     async Task<(byte[]? Png, byte[]? Mp4)> SkinPreviewAsync(SkinInfo skin)
     {
-        const double w = 760, h = 84;
+        // A skin with headroom is shown with it, in the gallery's tall frame: the biggest bar that still fits its whole
+        // headroom there (84 DIP up to 141 DIP of headroom), the headroom scaled with the bar, as the capture tool draws
+        // the gallery's own. A skin with layer files keeps a real taskbar's 48 DIP: its pictures are placed in DIPs.
+        const double w = ClipW;
+        int head = skin.Headroom;
+        bool layered = skin.Features?.HasLayers == true;
+        double bar = head <= 0 ? ClipH : layered ? 48 : Math.Min(ClipH, Math.Floor(TallClipH / (1 + head / 48.0)));
+        double up = head <= 0 ? 0 : layered ? head : Math.Round(head * bar / 48);
+        double h = bar + up;
+        int frameH = head > 0 ? TallClipH : ClipH, drawnH = (int)Math.Round(h);
         double time = 0;
         var engine = new SeekRenderer { Look = skin.Visualizer ? SeekStyle.Equalizer : SeekStyle.Classic, Skinned = true,
             Visibility = Visibility.Hidden, Width = w, Height = h, Clock = () => time };
@@ -637,7 +737,10 @@ public partial class SettingsWindow
         engine.SetColors(palette?.A ?? _songA, palette?.B ?? _songB, animate: false, palette?.C);
         var shader = new SkinView();
         shader.SetSkin(skin);
+        if (up > 0) shader.SetStage(up, bar);
         var host = new Grid { Width = w, Height = h, Background = new SolidColorBrush(Color.FromRgb(0x0B, 0x0B, 0x0F)) };
+        // Above the bar is the desktop: no ground of the bar's there.
+        if (up > 0) host.Children.Add(new Border { Height = up, VerticalAlignment = VerticalAlignment.Top, Background = new SolidColorBrush(ClipDesktop) });
         host.Children.Add(engine);
         host.Children.Add(shader);
         var stage = new Window
@@ -683,6 +786,12 @@ public partial class SettingsWindow
                 Log.Info($"The preview of {skin.File} stayed black: shared without a picture");
                 return (null, null);
             }
+            // A tall picture in the tall frame, so the gallery gives its card the tall shape too.
+            if (head > 0)
+            {
+                var framed = ClipPixels(source, drawnH, frameH);
+                source = BitmapSource.Create(ClipW, frameH, 96, 96, PixelFormats.Bgra32, null, framed, ClipW * 4);
+            }
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(source));
             using var stream = new MemoryStream();
@@ -699,12 +808,12 @@ public partial class SettingsWindow
                 shader.Update(engine);
                 await Dispatcher.Yield(DispatcherPriority.Background);
                 await Task.Delay(30);
-                frames.Add(ClipPixels(GrabWindow(hwnd, r.Width, r.Height)));
+                frames.Add(ClipPixels(GrabWindow(hwnd, r.Width, r.Height), drawnH, frameH));
             }
             byte[]? mp4 = null;
             try
             {
-                mp4 = await ClipEncoder.Mp4Async(frames, ClipW, ClipH, ClipFps);
+                mp4 = await ClipEncoder.Mp4Async(frames, ClipW, frameH, ClipFps);
             }
             catch (Exception ex)
             {

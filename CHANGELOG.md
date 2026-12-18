@@ -3,6 +3,23 @@
 Mới nhất ở trên. Bản cài và bản portable của từng bản có ở trang
 [Releases](https://github.com/lvt1693/music-bar/releases).
 
+## 2.0.5 · 18/12/2026
+
+**Mới**
+
+- **Chia sẻ skin có headroom thì clip có cả phần nhô lên:** ảnh và clip app tự quay khi bấm Chia sẻ giờ dùng khung
+  cao 760 x 332 cho skin vẽ tràn lên trên taskbar, như các thẻ cao trên kho: thanh ở dưới, phần nhô lên ở trên
+  (cảm ơn @xuandu303, #19).
+- **Kho tự làm preview cho skin 2.0:** skin gửi từ web mà không kèm clip giờ có preview cả khi dùng hàm của engine
+  2.0 (`cover`, `coverBlur`, `previous`...), skin có headroom được quay khung cao. Các skin có headroom đăng trước đó
+  trên kho cũng đã được quay lại.
+
+**Sửa lỗi**
+
+- Ô của skin có layer (Lottie, SVG, ảnh) trong kho trực tuyến của app chỉ hiện dải sọc báo thiếu file, vì ô chạy skin
+  mà không kèm file layer. Giờ ô hiện ảnh preview của kho; bấm Áp dụng xong thì ô chạy luôn bản trên máy, đủ cả
+  layer (cảm ơn @xuandu303, #19).
+
 ## 2.0.4 · 14/12/2026
 
 **Mới**
