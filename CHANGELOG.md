@@ -3,6 +3,39 @@
 Mới nhất ở trên. Bản cài và bản portable của từng bản có ở trang
 [Releases](https://github.com/lvt1693/music-bar/releases).
 
+## 2.1.0 · 21/12/2026
+
+**Mới**
+
+- **Lời hát bay lên trên taskbar, 8 kiểu:** Tin nhắn (mỗi câu là một tin, ca sĩ với bạn nhắn qua nhắn lại, thỉnh
+  thoảng thả react), Karaoke 9X (hai dòng so le tô màu từng chữ, thẻ tên bài, chấm đếm ngược), Bình luận bay, Đĩa than
+  (lời chạy quanh mép đĩa, kim đọc từng chữ), Bảng lật sân bay, Băng giấy máy chữ, Biển neon và Bảng LED chạy chữ. Cần
+  lời có mốc thời gian và taskbar nằm ngang. Có cửa sổ che thì lời tự về lại taskbar, muốn hiện đè lên cửa sổ thì bật
+  **Hiện cả trên cửa sổ**.
+- **Chọn kiểu lời bằng mắt:** tab Lời bài hát mở đầu bằng một khung xem trước chạy thật bài hát mẫu, rê chuột vào ô
+  nào là thấy kiểu đó trên taskbar giả, bấm là dùng. Ngay dưới là tùy chỉnh riêng của kiểu đang chọn (màu bong bóng,
+  màu tô chữ, màu đèn neon, màu LED…), cài đặt chung nằm dưới cùng.
+- **Kho trong app chiều creator hơn:** skin có headroom chạy cả phần nhô lên ngay trong ô. Kho xếp theo **Đang hot**
+  (lượt tải và tim 7 ngày qua) nên skin mới mà được thích là lên top liền, ngoài ra còn Mới lên kệ, Nhiều tải, Nhiều
+  tim. Ngày lên kệ hiện ngay dưới tên ("Zu Phạm · 6 ngày trước"), cả trên web. Thả tim, tìm kiếm, bấm tên creator là
+  mở trang của họ. Mục mới **Bộ bạn đã đăng** cho biết bộ nào đang chờ duyệt, bộ nào đang hot tuần này (cảm ơn
+  @xuandu303, #19).
+- Skin có headroom trong **Cài đặt → Thanh tiến trình** cũng hiện cả phần nhô lên trong ô.
+
+**Sửa lỗi**
+
+- Chuột phải → **Mở Spotify** không làm gì khi Spotify đã đóng xuống khay hệ thống. Giờ cửa sổ đang ẩn được mở lại.
+- Ô của skin dùng hàm engine 2.0 (giờ thật, bloom…) trong kho của app vẽ trống trơn, ví dụ Cá Voi Mây. Giờ chạy đúng.
+- Skin nặng lần đầu xuất hiện trong kho để trống ô mấy giây trong lúc biên dịch. Giờ ô hiện ảnh preview trong lúc chờ.
+
+**In English:** Lyrics can now float above the taskbar in 8 styles: a chat, 9X karaoke, flying comments, a vinyl record
+with the words round its rim, an airport departure board, a typewriter's paper tape, a neon sign and an LED shop sign.
+The Lyrics tab opens with a live preview of each style over a pretend taskbar, and each style has its own options. The
+in-app gallery now runs skins with their headroom, ranks by what is hot this week (so a new skin people like comes up
+fast), shows when each look came in, lets you heart and search, links each creator's page, and lists what you shared
+with how it is doing (thanks @xuandu303, #19). Fixed: "Open Spotify" did nothing when Spotify was closed to the tray;
+gallery tiles of skins using engine 2.0 features drew nothing.
+
 ## 2.0.5 · 18/12/2026
 
 **Mới**

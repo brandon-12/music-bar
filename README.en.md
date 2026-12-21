@@ -4,14 +4,19 @@
 
 The taskbar has sat still for thirty years. Let it sing.
 
-**Download:** [installer](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.5-Setup.exe)
-or [portable zip](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.5-portable.zip)
+**Download:** [installer](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.1.0-Setup.exe)
+or [portable zip](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.1.0-portable.zip)
 (Windows 10 2004 or later, or Windows 11, 64-bit; no .NET to install).
 
 **Website:** [musicbar.truclv.com](https://musicbar.truclv.com), with the community **gallery**
 (skins, visualizers, LED strips) to download from or share yours.
 
 **What's new**
+
+**2.1.0** · 21 Dec 2026
+- [x] Lyrics above the taskbar in 8 styles: chat, 9X karaoke, vinyl, neon sign…
+- [x] The Lyrics tab previews each style live before you pick it
+- [x] The in-app gallery: skins with their headroom, hot this week, post dates, hearts
 
 **2.0.5** · 18 Dec 2026
 - [x] Sharing a skin with headroom records the part above the taskbar too
@@ -22,11 +27,6 @@ or [portable zip](https://github.com/lvt1693/music-bar/releases/latest/download/
 - [x] Decoration skins: still pretty with no music, still there when you stop it
 - [x] 4 new decoration skins in the gallery, morning to night with your PC's real clock
 - [x] Visualizers, LED strips and progress bars each land in their own tab
-
-**2.0.3** · 30 Nov 2026
-- [x] Share skins with animations to the gallery from the app; their files go along
-- [x] The website takes skins with animations too
-- [x] The gallery checks every Lottie, SVG and picture file before taking it
 
 Older versions are in the [CHANGELOG](CHANGELOG.md) (in Vietnamese; each
 [release](https://github.com/lvt1693/music-bar/releases) on GitHub ends with a paragraph in English).
@@ -101,6 +101,9 @@ Vietnamese.
   largest free stretch of the taskbar, or slide out beside the cover. Downloaded lyrics are kept
   as `.lrc` files, so next time no network is needed. Out of sync? Scroll over the lyrics to move
   them 0.25 s earlier or later, for each song. Click the lyrics for the whole song (more below).
+- **Lyrics above the taskbar** (from 2.1.0), 8 styles: a chat, 9X karaoke, flying comments, a vinyl
+  record, an airport departure board, a typewriter tape, a neon sign, an LED shop sign. Pick one in
+  **Settings → Lyrics**, with a live preview of each.
 - **Your own type:** size, color, weight, outline (thin is a crisp edge, wide is a soft halo),
   and 10 free fonts with full Vietnamese diacritics: Be Vietnam Pro, Lexend, Montserrat,
   Quicksand, Nunito, Comfortaa, Playfair Display, Lora, Dancing Script, Pacifico.
@@ -214,7 +217,7 @@ Classic only can be picked too.
 
 ## Install
 
-- **Installer** (`MusicBar-2.0.5-Setup.exe`): installs for your account only, in
+- **Installer** (`MusicBar-2.1.0-Setup.exe`): installs for your account only, in
   `%LOCALAPPDATA%\Programs\MusicBar` (change it under *Choose folder and shortcuts*), no admin prompt,
   with a Start menu entry (and a desktop shortcut if you like), and uninstalls from Settings → Apps,
   with a box to also delete your settings and downloaded skins. Before installing over it or uninstalling, MusicBar is asked to quit, so
@@ -226,7 +229,7 @@ Classic only can be picked too.
   (then your choice stays). A normal exit only hands back what MusicBar holds while it runs (the
   transparent taskbar, the folded tray, the light or dark mode it switched); a taskbar size or
   alignment you chose in MusicBar stays, since that was your choice.
-- **Portable** (`MusicBar-2.0.5-portable.zip`): unzip anywhere and run `MusicBar.exe`.
+- **Portable** (`MusicBar-2.1.0-portable.zip`): unzip anywhere and run `MusicBar.exe`.
 
 **Updates:** from 1.4 on, MusicBar checks for a new version every time it starts (from 1.8.2 it asks
 [musicbar.truclv.com](https://musicbar.truclv.com) first and downloads the installer from there, GitHub when the site can't be reached) (and once a day while
@@ -431,7 +434,7 @@ C++" workload) for the Windows 11 taskbar module.
 ```powershell
 dotnet build src/MusicBar/MusicBar.csproj
 dotnet run --project src/MusicBar -- --demo
-.\installer\build.ps1 -Version 2.0.5     # into artifacts\: Setup.exe (setup window + Inno Setup 6) and portable.zip
+.\installer\build.ps1 -Version 2.1.0     # into artifacts\: Setup.exe (setup window + Inno Setup 6) and portable.zip
 ```
 
 ## Inside

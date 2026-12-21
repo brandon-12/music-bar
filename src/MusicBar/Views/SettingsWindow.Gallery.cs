@@ -27,7 +27,12 @@ public partial class SettingsWindow
 {
     public const int GalleryPage = 5;
 
-    sealed record GalleryTile(GalleryItem Item, Border Tile, SeekRenderer Engine, SkinView? Shader, Image? Picture, Button Get);
+    sealed record GalleryTile(GalleryItem Item, Border Tile, SeekRenderer Engine, SkinView? Shader, Image? Picture, Button Get)
+    {
+        /// <summary>The bar and its headroom, scaled into the tile's screen; the heart button.</summary>
+        public Grid? Stage { get; init; }
+        public Button? Heart { get; init; }
+    }
     sealed record ShareChoice(string Label, SkinInfo? Skin);
 
     Community? _community;
@@ -52,13 +57,90 @@ public partial class SettingsWindow
     {
         if (_galleryTabs.Count == 0)
         {
+            BuildGallerySorts();
             BuildGalleryTabs();
             PageScroll.ScrollChanged += (_, _) => _nearStale = true;
         }
         BuildPresetTiles();
         BuildShareChoices();
-        if (!_galleryAsked) LoadGallery();
+        if (!_galleryAsked)
+        {
+            LoadGallery();
+            LoadMine();
+        }
         _nearStale = true;
+    }
+
+    // Hot this week first: a new look people like comes up within days, not under the all-time downloads of older ones.
+    string _gallerySort = "hot";
+    string _galleryQuery = "";
+    readonly List<(string Sort, Border Tab)> _gallerySorts = [];
+    DispatcherTimer? _searchDelay;
+
+    void BuildGallerySorts()
+    {
+        foreach (var (sort, key) in new[] { ("hot", "Set_Gal_SortHot"), ("new", "Set_Gal_SortNew"), ("downloads", "Set_Gal_SortDownloads"),
+                                            ("likes", "Set_Gal_SortLikes") })
+        {
+            var tab = new Border { Padding = new Thickness(12, 6, 13, 6), CornerRadius = new CornerRadius(7), Cursor = Cursors.Hand,
+                Child = new TextBlock { Text = Loc.T(key), FontSize = 12.5 } };
+            tab.MouseLeftButtonUp += (_, _) =>
+            {
+                if (_gallerySort == sort) return;
+                _gallerySort = sort;
+                PaintGallerySorts();
+                LoadGallery();
+            };
+            _gallerySorts.Add((sort, tab));
+            GallerySorts.Children.Add(tab);
+        }
+        PaintGallerySorts();
+    }
+
+    void PaintGallerySorts()
+    {
+        foreach (var (sort, tab) in _gallerySorts)
+        {
+            bool on = sort == _gallerySort;
+            tab.Background = on ? new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)) : Brushes.Transparent;
+            ((TextBlock)tab.Child).FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
+        }
+    }
+
+    /// <summary>The search runs a moment after the typing stops (the gallery is asked once, not per letter).</summary>
+    void GallerySearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        GallerySearchHint.Visibility = GallerySearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_searchDelay == null)
+        {
+            _searchDelay = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+            _searchDelay.Tick += (_, _) =>
+            {
+                _searchDelay.Stop();
+                var query = GallerySearch.Text.Trim();
+                if (query == _galleryQuery) return;
+                _galleryQuery = query;
+                LoadGallery();
+            };
+        }
+        _searchDelay.Stop();
+        _searchDelay.Start();
+    }
+
+    void GallerySearch_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            _searchDelay?.Stop();
+            _galleryQuery = GallerySearch.Text.Trim();
+            LoadGallery();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && GallerySearch.Text.Length > 0)
+        {
+            GallerySearch.Clear();
+            e.Handled = true;
+        }
     }
 
     void BuildGalleryTabs()
@@ -105,11 +187,13 @@ public partial class SettingsWindow
         GalleryStatus.Text = Loc.T("Set_Gal_Loading");
         try
         {
-            var (items, total) = await Hub.GalleryAsync(_galleryCategory, "popular", _galleryPage, cts.Token);
+            var (items, total) = await Hub.GalleryAsync(_galleryCategory, _gallerySort, _galleryQuery, _galleryPage, cts.Token);
             if (cts.IsCancellationRequested) return;
             foreach (var item in items) GalleryGrid.Children.Add(GalleryTileFor(item, cts.Token));
             _nearStale = true;
-            GalleryStatus.Text = total == 0 ? Loc.T("Set_Gal_Empty") : Loc.T("Set_Gal_Count", total);
+            GalleryStatus.Text = total == 0
+                ? (_galleryQuery.Length > 0 ? Loc.T("Set_Gal_NoMatch", _galleryQuery) : Loc.T("Set_Gal_Empty"))
+                : Loc.T("Set_Gal_Count", total) + "  " + Loc.T("Set_Gal_SortHint_" + _gallerySort);
             GalleryMore.Visibility = _galleryTiles.Count < total ? Visibility.Visible : Visibility.Collapsed;
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or InvalidDataException or System.Text.Json.JsonException)
@@ -120,6 +204,10 @@ public partial class SettingsWindow
         }
     }
 
+    // A gallery tile's little screen: the bar at a taskbar's 48 DIPs on a stage TileStageWidth wide, scaled down to the
+    // tile, with the desktop above it, where a skin with headroom draws what it draws above the taskbar.
+    const double TileScreenHeight = 92, TileStageWidth = 300, TileBar = 48, TileAspect = 2.2;
+
     Border GalleryTileFor(GalleryItem item, CancellationToken ct)
     {
         var engine = new SeekRenderer { ClipToBounds = true, Intensity = 0.8 };
@@ -129,44 +217,64 @@ public partial class SettingsWindow
         else engine.SetColors(_songA, _songB, animate: false);
         SkinView? shader = null;
         Image? picture = null;
-        UIElement preview = engine;
+        var stage = new Grid { Width = TileStageWidth, Height = TileBar };
+        stage.Children.Add(engine);
         if (item.IsSkin)
         {
             engine.Look = item.Category is "visualizer" or "led" ? SeekStyle.Equalizer : SeekStyle.Classic;
             engine.Skinned = true;
             engine.Visibility = Visibility.Hidden;
             shader = new SkinView();
-            var stage = new Grid();
-            stage.Children.Add(engine);
             stage.Children.Add(shader);
-            if (HasLayerFiles(item))
-            {
-                // The gallery's picture of a skin with layer files, until it is installed here (PreviewSkinAsync): the
-                // bar along its bottom edge, like the live tiles, with the top of a tall picture cut off.
-                picture = new Image
-                {
-                    Stretch = Stretch.UniformToFill, VerticalAlignment = VerticalAlignment.Bottom,
-                    HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed,
-                };
-                RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
-                stage.Children.Add(picture);
-            }
-            preview = stage;
         }
         else
         {
             engine.Look = Enum.TryParse<SeekStyle>(item.Style, out var style) ? style : SeekStyle.Spectrum;
         }
 
+        var screen = new Grid { Height = TileScreenHeight, Margin = new Thickness(6, 6, 6, 0), ClipToBounds = true, Background = TileDesk };
+        screen.SizeChanged += (_, _) => screen.Clip = new RectangleGeometry(new Rect(screen.RenderSize), 5, 5);
+        // The desk lit by the look's own colours, as on the website's cards.
+        var glow = colors.Length > 0 ? colors[0] : TryColor(item.Accent) ?? ColorUtil.Brand;
+        screen.Children.Add(new Border
+        {
+            Background = new RadialGradientBrush(ColorUtil.WithAlpha(glow, 0.34), ColorUtil.WithAlpha(glow, 0))
+            {
+                Center = new Point(0.5, 1.05), GradientOrigin = new Point(0.5, 1.05), RadiusX = 0.75, RadiusY = 1.15,
+            },
+        });
+        screen.Children.Add(new Viewbox { Child = stage, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom });
+        if (item.IsSkin && item.PreviewUrl != null)
+        {
+            // The gallery's picture of the skin: for one with layer files until it is installed here, for the others while
+            // its shader compiles the first time (a big one takes seconds). The tall picture of a skin with headroom fills
+            // the screen, a bar's lies along its bottom.
+            picture = new Image { Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Visibility = Visibility.Collapsed };
+            RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
+            screen.Children.Add(picture);
+        }
+        screen.Children.Add(TileBadges(item));
+
         var get = new Button { Padding = new Thickness(12, 3, 12, 3), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
-        var tile = GalleryCard(preview, item.Name, $"{Loc.T("Set_Gal_By")} {item.Author} · {Loc.T("Set_Gal_Downloads", item.Downloads)}", get);
-        if (shader is { } view) _pendingPreviews[tile] = () => PreviewSkinAsync(item, view, picture, ct);
-        var entry = new GalleryTile(item, tile, engine, shader, picture, get);
+        var heart = new Button
+        {
+            Padding = new Thickness(6, 2, 7, 2), FontSize = 12, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0),
+        };
+        var tile = GalleryItemCard(item, screen, heart, get);
+        var entry = new GalleryTile(item, tile, engine, shader, picture, get) { Stage = stage, Heart = heart };
+        if (shader is { } view) _pendingPreviews[tile] = () => PreviewSkinAsync(entry, ct);
         PaintGet(entry);
+        PaintHeart(entry);
         get.Click += async (_, e) =>
         {
             e.Handled = true;
             await InstallAsync(entry);
+        };
+        heart.Click += async (_, e) =>
+        {
+            e.Handled = true;
+            await ToggleHeartAsync(entry);
         };
         // The whole card puts it on the taskbar too, the way the looks on the progress page do.
         tile.Cursor = Cursors.Hand;
@@ -176,9 +284,185 @@ public partial class SettingsWindow
         return tile;
     }
 
-    /// <summary>A skin's preview: its code fetched and compiled off the UI thread, then running in the tile.</summary>
-    async Task PreviewSkinAsync(GalleryItem item, SkinView shader, Image? picture, CancellationToken ct)
+    static readonly Brush TileDesk = Frozen(new SolidColorBrush(Color.FromRgb(0x0B, 0x0B, 0x0F)));
+
+    /// <summary>
+    /// The tile's stage for a skin with headroom: the bar's 48 DIPs and its headroom above, as on a real taskbar, as wide
+    /// as the tile's shape needs for all of it to show (the screen scales it down to fit).
+    /// </summary>
+    static void StageHeadroom(GalleryTile t, int headroom)
     {
+        if (t.Stage is not { } stage || t.Shader is not { } shader || headroom <= 0) return;
+        stage.Height = TileBar + headroom;
+        stage.Width = Math.Max(TileStageWidth, Math.Round((TileBar + headroom) * TileAspect));
+        shader.SetStage(headroom, TileBar);
+    }
+
+    /// <summary>On the screen's corner: its rank on a ranked list (gold for the first, silver for the podium) and "new".</summary>
+    static StackPanel TileBadges(GalleryItem item)
+    {
+        var badges = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(6, 6, 0, 0), IsHitTestVisible = false,
+        };
+        Border Badge(string text, Brush back, Brush fore) => new()
+        {
+            CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 1, 6, 2), Margin = new Thickness(0, 0, 4, 0), Background = back,
+            Child = new TextBlock { Text = text, FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = fore },
+        };
+        if (item.Rank is int rank)
+        {
+            var fore = rank == 1 ? new SolidColorBrush(Color.FromRgb(0xFF, 0xD2, 0x4D)) : rank <= 3 ? new SolidColorBrush(Color.FromRgb(0xE4, 0xE7, 0xEE)) : Brushes.White;
+            badges.Children.Add(Badge("#" + rank, new SolidColorBrush(Color.FromArgb(0xC0, 0x10, 0x10, 0x14)), fore));
+        }
+        if (item.Fresh) badges.Children.Add(Badge(Loc.T("Set_Gal_Fresh"), new SolidColorBrush(Color.FromRgb(0xFF, 0x6B, 0x6B)), Brushes.White));
+        return badges;
+    }
+
+    /// <summary>
+    /// A gallery tile: the screen; the name; who made it (their page on the website, when they have one) and how long
+    /// ago it came in; its downloads (and what it gathered this week on the hot list), its hearts, and its button.
+    /// </summary>
+    Border GalleryItemCard(GalleryItem item, UIElement screen, Button heart, Button get)
+    {
+        var dim = new SolidColorBrush(Color.FromArgb(0x9C, 255, 255, 255));
+        var info = new StackPanel { Margin = new Thickness(9, 6, 8, 8) };
+        info.Children.Add(new TextBlock { Text = item.Name, FontSize = 12.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+
+        var who = new Grid { Margin = new Thickness(0, 1, 0, 0) };
+        who.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        who.ColumnDefinitions.Add(new ColumnDefinition());
+        var author = new TextBlock { Text = item.Author, FontSize = 11, Foreground = dim, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 130 };
+        if (item.CreatorUrl is { } page)
+        {
+            // Their page on the website: a click there opens it, not the look.
+            author.Cursor = Cursors.Hand;
+            author.ToolTip = Loc.T("Set_Gal_CreatorPage", item.Author);
+            author.MouseEnter += (_, _) => author.TextDecorations = TextDecorations.Underline;
+            author.MouseLeave += (_, _) => author.TextDecorations = null;
+            author.MouseLeftButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                Open(page);
+            };
+        }
+        who.Children.Add(author);
+        if (item.Arrived is { } arrived)
+        {
+            var age = new TextBlock
+            {
+                Text = "  ·  " + Ago(arrived), FontSize = 11, Foreground = dim, TextTrimming = TextTrimming.CharacterEllipsis,
+                ToolTip = Loc.T("Set_Gal_Arrived", arrived.ToLocalTime().ToString("dd/MM/yyyy")),
+            };
+            Grid.SetColumn(age, 1);
+            who.Children.Add(age);
+        }
+        info.Children.Add(who);
+
+        var foot = new Grid { Margin = new Thickness(0, 5, 0, 0) };
+        foot.ColumnDefinitions.Add(new ColumnDefinition());
+        foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var stats = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        stats.Children.Add(new TextBlock { Text = "", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 11, Foreground = dim, VerticalAlignment = VerticalAlignment.Center });
+        stats.Children.Add(new TextBlock
+        {
+            Text = Count(item.Downloads), FontSize = 11.5, Foreground = dim, Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = Loc.T("Set_Gal_Downloads", item.Downloads),
+        });
+        // On the hot list, what it gathered this week, short beside the total (the rest on hover): room stays for the heart.
+        if (item.WindowDownloads > 0 && _gallerySort == "hot")
+            stats.Children.Add(new TextBlock
+            {
+                Text = "+" + Count(item.WindowDownloads), FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(5, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)FindResource("Accent"),
+                ToolTip = Loc.T("Set_Gal_WeekTip", item.WindowDownloads, item.WindowLikes),
+            });
+        stats.Children.Add(heart);
+        foot.Children.Add(stats);
+        Grid.SetColumn(get, 1);
+        foot.Children.Add(get);
+        info.Children.Add(foot);
+
+        var body = new StackPanel();
+        body.Children.Add(screen);
+        body.Children.Add(info);
+        return new Border
+        {
+            Margin = new Thickness(0, 0, 8, 8), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1.5),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x14, 255, 255, 255)),
+            Background = new SolidColorBrush(Color.FromArgb(0x0D, 255, 255, 255)), Child = body,
+        };
+    }
+
+    /// <summary>1 234 as "1.2k" past a thousand, so a tile's numbers stay short.</summary>
+    static string Count(int n) => n >= 10000 ? $"{n / 1000}k" : n >= 1000 ? (n / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "k" : n.ToString();
+
+    /// <summary>How long ago, the way people say it: today, yesterday, 9 days, 3 weeks, 2 months, a year.</summary>
+    static string Ago(DateTimeOffset at)
+    {
+        int days = (int)Math.Max(0, (DateTimeOffset.Now - at).TotalDays);
+        return days < 1 ? Loc.T("Set_Gal_AgoToday") : days < 2 ? Loc.T("Set_Gal_AgoYesterday")
+            : days < 14 ? Loc.T("Set_Gal_AgoDays", days) : days < 60 ? Loc.T("Set_Gal_AgoWeeks", days / 7)
+            : days < 365 ? Loc.T("Set_Gal_AgoMonths", days / 30) : days < 730 ? Loc.T("Set_Gal_AgoYear") : Loc.T("Set_Gal_AgoYears", days / 365);
+    }
+
+    void PaintHeart(GalleryTile t)
+    {
+        if (t.Heart is not { } heart) return;
+        var coral = new SolidColorBrush(Color.FromRgb(0xFF, 0x6B, 0x6B));
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(new TextBlock
+        {
+            Text = t.Item.Liked ? "" : "", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 11.5,
+            Foreground = t.Item.Liked ? coral : new SolidColorBrush(Color.FromArgb(0x9C, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Center,
+        });
+        row.Children.Add(new TextBlock
+        {
+            Text = Count(t.Item.Likes), FontSize = 11.5, Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            Foreground = t.Item.Liked ? coral : new SolidColorBrush(Color.FromArgb(0x9C, 255, 255, 255)),
+        });
+        heart.Content = row;
+        heart.ToolTip = Loc.T(t.Item.Liked ? "Set_Gal_Unheart" : "Set_Gal_Heart");
+        System.Windows.Automation.AutomationProperties.SetName(heart, Loc.T(t.Item.Liked ? "Set_Gal_Unheart" : "Set_Gal_Heart") + ": " + t.Item.Name);
+    }
+
+    /// <summary>A heart given or taken back: shown at once, then set to what the gallery counted (back as it was if it can't be reached).</summary>
+    async Task ToggleHeartAsync(GalleryTile t)
+    {
+        int index = _galleryTiles.IndexOf(t);
+        var before = t.Item;
+        bool want = !before.Liked;
+        var shown = t with { Item = before with { Liked = want, Likes = Math.Max(0, before.Likes + (want ? 1 : -1)) } };
+        Replace(index, shown);
+        try
+        {
+            var (liked, count) = await Hub.HeartAsync(before, want, CancellationToken.None);
+            Replace(index, t with { Item = before with { Liked = liked, Likes = count } });
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or System.Text.Json.JsonException
+                                       or KeyNotFoundException or InvalidOperationException)
+        {
+            Replace(index, t with { Item = before });
+            Log.Info($"Heart on '{before.Slug}' didn't reach the gallery: {ex.Message}");
+        }
+
+        void Replace(int i, GalleryTile now)
+        {
+            if (i >= 0 && i < _galleryTiles.Count && _galleryTiles[i].Tile == t.Tile) _galleryTiles[i] = now;
+            PaintHeart(now);
+        }
+    }
+
+    /// <summary>
+    /// A skin's preview: its code fetched and compiled off the UI thread, then running in the tile, with what it draws
+    /// above the taskbar when it has headroom.
+    /// </summary>
+    async Task PreviewSkinAsync(GalleryTile t, CancellationToken ct)
+    {
+        var item = t.Item;
+        if (t.Shader is not { } shader) return;
+        var picture = t.Picture;
         try
         {
             // A skin with layer files can only be shown with them. Run bare, it draws what it draws when its files
@@ -190,6 +474,7 @@ public partial class SettingsWindow
                 {
                     if (ct.IsCancellationRequested) return;
                     if (picture != null) picture.Visibility = Visibility.Collapsed;
+                    StageHeadroom(t, local.Headroom);
                     shader.SetSkin(local);
                     return;
                 }
@@ -201,9 +486,22 @@ public partial class SettingsWindow
                     return;
                 }
             }
-            var bytecode = await Hub.PreviewShaderAsync(item, ct);
+            // Not compiled here before: the picture shows while it compiles.
+            if (picture != null && item.PreviewUrl != null && !Community.PreviewShaderKept(item)
+                && await Hub.ImageAsync(item.PreviewUrl, ct) is { } shot && !ct.IsCancellationRequested && DecodePicture(shot, 480) is { } still)
+            {
+                picture.Source = still;
+                picture.Visibility = Visibility.Visible;
+            }
+            var (bytecode, headroom, features) = await Hub.PreviewShaderAsync(item, ct);
             if (bytecode != null && !ct.IsCancellationRequested)
-                shader.SetSkin(new SkinInfo("gallery:" + item.Slug, item.Name, item.Author, item.Description, SkinLibrary.ParseKind(item.Category), bytecode, null));
+            {
+                if (picture != null) picture.Visibility = Visibility.Collapsed;
+                StageHeadroom(t, headroom);
+                // With its engine 2.0 features (daytime, bloom, feedback): a skin compiled for them draws nothing without.
+                shader.SetSkin(new SkinInfo("gallery:" + item.Slug, item.Name, item.Author, item.Description, SkinLibrary.ParseKind(item.Category),
+                    bytecode, null, headroom, features));
+            }
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or InvalidDataException or DecoderFallbackException or IOException)
         {
@@ -349,7 +647,7 @@ public partial class SettingsWindow
                 _s.Skin = name + ".hlsl";
                 BuildSkinTiles();
                 // Its layer files are here now: the tile runs the skin with them instead of showing its picture.
-                if (HasLayerFiles(t.Item) && t.Shader is { } view) _ = PreviewSkinAsync(t.Item, view, t.Picture, CancellationToken.None);
+                if (HasLayerFiles(t.Item) && t.Shader != null) _ = PreviewSkinAsync(t, CancellationToken.None);
             }
             else if (LookPresets.List().FirstOrDefault(p => p.File == name + ".json") is { } preset)
             {
@@ -456,6 +754,104 @@ public partial class SettingsWindow
     void GalleryRefresh_Click(object sender, RoutedEventArgs e) => LoadGallery();
 
     void GalleryWeb_Click(object sender, RoutedEventArgs e) => Open(Community.Server + "/gallery");
+
+    // ------------------------------------------------------------------ what this PC shared
+
+    string? _myPage;
+
+    /// <summary>
+    /// What this app sent to the gallery (and the rest of the account it was finished with), each with how it is doing:
+    /// waiting for review, in the gallery (downloads, hearts, this week's, its place on the week's hot list) or turned
+    /// down. Hidden when it sent nothing or the gallery can't be reached.
+    /// </summary>
+    async void LoadMine()
+    {
+        try
+        {
+            var items = await Hub.MineAsync(CancellationToken.None);
+            MineList.Children.Clear();
+            for (int i = 0; i < items.Count; i++) MineList.Children.Add(MineRow(items[i], last: i == items.Count - 1));
+            MinePanel.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _myPage = items.FirstOrDefault(i => i.Status == "approved" && i.CreatorUrl != null)?.CreatorUrl;
+            MineCreatorPage.Visibility = _myPage != null ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or System.Text.Json.JsonException
+                                       or KeyNotFoundException or InvalidOperationException)
+        {
+            MinePanel.Visibility = Visibility.Collapsed;
+            Log.Info($"The gallery didn't say what this PC shared: {ex.Message}");
+        }
+    }
+
+    /// <summary>One sending, on a row of the list: its name and state on the left, its numbers on the right.</summary>
+    Border MineRow(GalleryItem item, bool last)
+    {
+        var dim = new SolidColorBrush(Color.FromArgb(0x9C, 255, 255, 255));
+        bool live = item.Status == "approved";
+        var grid = new Grid { Margin = new Thickness(14, 9, 14, 10) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        left.Children.Add(new TextBlock { Text = item.Name, FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+        left.Children.Add(new TextBlock
+        {
+            FontSize = 11.5, Margin = new Thickness(0, 1, 0, 0),
+            Text = item.Status switch
+            {
+                "pending" => Loc.T("Set_Gal_StPending"),
+                "rejected" => Loc.T("Set_Gal_StRejected"),
+                _ => item.Arrived is { } at ? Loc.T("Set_Gal_StIn", Ago(at)) : Loc.T("Set_Gal_StIn", ""),
+            },
+            Foreground = item.Status switch
+            {
+                "pending" => new SolidColorBrush(Color.FromRgb(0xFF, 0xC3, 0x6B)),
+                "rejected" => new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x8A)),
+                _ => dim,
+            },
+        });
+        grid.Children.Add(left);
+        if (live)
+        {
+            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            void Stat(string glyph, string text, Brush brush, string tip)
+            {
+                var pair = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 0, 0, 0), ToolTip = tip };
+                if (glyph.Length > 0)
+                    pair.Children.Add(new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 11.5, Foreground = brush,
+                        VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) });
+                pair.Children.Add(new TextBlock { Text = text, FontSize = 12, Foreground = brush, VerticalAlignment = VerticalAlignment.Center });
+                right.Children.Add(pair);
+            }
+            if (item.WeekRank is int rank && rank <= 20)
+                Stat("", Loc.T("Set_Gal_WeekRank", rank), new SolidColorBrush(Color.FromRgb(0xFF, 0xD2, 0x4D)), Loc.T("Set_Gal_SortHint_hot"));
+            if (item.WeekDownloads > 0 || item.WeekLikes > 0)
+                Stat("", Loc.T("Set_Gal_Week", Count(item.WeekDownloads)), (Brush)FindResource("Accent"), Loc.T("Set_Gal_WeekTip", item.WeekDownloads, item.WeekLikes));
+            Stat("", Count(item.Downloads), dim, Loc.T("Set_Gal_Downloads", item.Downloads));
+            Stat("", Count(item.Likes), dim, Loc.T("Set_Gal_Hearts", item.Likes));
+            Grid.SetColumn(right, 1);
+            grid.Children.Add(right);
+        }
+        var row = new Border
+        {
+            Child = grid, Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0, 0, 0, last ? 0 : 1), BorderBrush = new SolidColorBrush(Color.FromArgb(0x12, 255, 255, 255)),
+        };
+        if (live)
+        {
+            // Its page on the website: the numbers in full, the hearts, the comments of a look.
+            row.Cursor = Cursors.Hand;
+            row.ToolTip = Loc.T("Set_Gal_OpenPage");
+            row.MouseEnter += (_, _) => row.Background = new SolidColorBrush(Color.FromArgb(0x0A, 255, 255, 255));
+            row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
+            row.MouseLeftButtonUp += (_, _) => Open(item.PageUrl);
+        }
+        return row;
+    }
+
+    void MineCreatorPage_Click(object sender, RoutedEventArgs e)
+    {
+        if (_myPage != null) Open(_myPage);
+    }
 
     // ------------------------------------------------------------------ presets kept here
 

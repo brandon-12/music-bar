@@ -4,8 +4,8 @@
 
 Thanh taskbar nằm im ba mươi năm rồi. Cho nó hát đi.
 
-**Tải về:** [bản cài đặt](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.5-Setup.exe)
-hoặc [bản portable](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.0.5-portable.zip)
+**Tải về:** [bản cài đặt](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.1.0-Setup.exe)
+hoặc [bản portable](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.1.0-portable.zip)
 (Windows 10 2004 trở lên hoặc Windows 11, 64-bit, không cần cài .NET).
 
 **Hướng dẫn dùng:** [wiki tiếng Việt](https://github.com/lvt1693/music-bar/wiki), có ảnh từng tab cài
@@ -20,6 +20,11 @@ Thấy MusicBar hữu ích, muốn mời mình ly cà phê thì quét mã này n
 
 **Có gì mới**
 
+**2.1.0** · 21/12/2026
+- [x] Lời hát lên trên taskbar với 8 kiểu: tin nhắn, karaoke 9X, đĩa than, biển neon…
+- [x] Tab Lời bài hát có khung xem trước, chọn kiểu bằng mắt
+- [x] Kho trong app: skin chạy cả headroom, xếp Đang hot, ngày đăng, thả tim
+
 **2.0.5** · 18/12/2026
 - [x] Chia sẻ skin có headroom thì clip có cả phần nhô lên
 - [x] Ô skin có layer trong kho của app hiện đúng hình
@@ -29,11 +34,6 @@ Thấy MusicBar hữu ích, muốn mời mình ly cà phê thì quét mã này n
 - [x] Skin trang trí: không mở nhạc vẫn đẹp, tắt nhạc vẫn ở lại
 - [x] 4 skin trang trí mới trên kho, sáng trưa chiều tối theo đúng giờ máy
 - [x] Visualizer, dải LED, thanh tiến trình về đúng tab của mình
-
-**2.0.3** · 30/11/2026
-- [x] Chia sẻ skin có hình động lên kho ngay trong app, file đi kèm tự gửi theo
-- [x] Trang web cũng gửi được skin kèm hình động
-- [x] Kho soi kỹ từng file Lottie, SVG, ảnh trước khi nhận
 
 Các bản cũ hơn xem ở [CHANGELOG](CHANGELOG.md).
 
@@ -95,6 +95,9 @@ MusicBar đọc thẳng VLC. Không có nhạc thì nó lặn mất, taskbar v�
   trống lớn nhất trên taskbar, hoặc trượt ra cạnh ảnh bìa. Lời đã tải lưu thành `.lrc`, lần
   sau khỏi cần mạng. Lệch thì lăn chuột trên lời để chỉnh sớm / trễ 0,25 giây cho từng bài.
   Bấm vào lời là ra bảng lời cả bài (chi tiết ở dưới).
+- **Lời bay lên trên taskbar** (từ 2.1.0), 8 kiểu: tin nhắn, karaoke 9X, bình luận bay, đĩa than,
+  bảng lật sân bay, băng giấy máy chữ, biển neon, bảng LED chạy chữ. Chọn trong **Cài đặt → Lời bài
+  hát**, có khung xem trước chạy thật từng kiểu.
 - **Kiểu chữ tự chọn:** cỡ, màu, độ đậm, viền (nhỏ là viền sắc, lớn là quầng mềm), và 10
   phông miễn phí đủ dấu tiếng Việt: Be Vietnam Pro, Lexend, Montserrat, Quicksand, Nunito,
   Comfortaa, Playfair Display, Lora, Dancing Script, Pacifico.
@@ -205,7 +208,7 @@ Luôn dùng Direct3D 11 hoặc Chỉ cách cũ.
 
 ## Cài
 
-- **Bản cài đặt** (`MusicBar-2.0.5-Setup.exe`): cài cho riêng tài khoản của bạn vào
+- **Bản cài đặt** (`MusicBar-2.1.0-Setup.exe`): cài cho riêng tài khoản của bạn vào
   `%LOCALAPPDATA%\Programs\MusicBar` (đổi được ở *Tùy chỉnh thư mục, lối tắt*), không hỏi quyền admin,
   có mục trong Start (thêm lối tắt màn hình nền nếu muốn) và gỡ được trong Cài đặt → Ứng dụng; lúc gỡ có ô
   xoá luôn cài đặt và skin đã tải. Cài đè hay gỡ đi thì MusicBar được báo thoát trước, để trả taskbar
@@ -217,7 +220,7 @@ Luôn dùng Direct3D 11 hoặc Chỉ cách cũ.
   được giữ). Thoát app bình thường thì chỉ trả những gì MusicBar giữ lúc đang chạy (taskbar trong
   suốt, khay gộp, chế độ sáng / tối nó tự đổi); cỡ và kiểu căn taskbar bạn chọn trong MusicBar vẫn
   để nguyên vì đó là lựa chọn của bạn.
-- **Bản portable** (`MusicBar-2.0.5-portable.zip`): giải nén ra đâu cũng được, chạy
+- **Bản portable** (`MusicBar-2.1.0-portable.zip`): giải nén ra đâu cũng được, chạy
   `MusicBar.exe`.
 
 **Cập nhật:** từ bản 1.4, MusicBar tự xem có bản mới mỗi lần chạy (từ 1.8.2 hỏi
@@ -406,7 +409,7 @@ C++") cho module taskbar Windows 11.
 ```powershell
 dotnet build src/MusicBar/MusicBar.csproj
 dotnet run --project src/MusicBar -- --demo
-.\installer\build.ps1 -Version 2.0.5     # ra artifacts\: Setup.exe (cửa sổ cài + Inno Setup 6) và portable.zip
+.\installer\build.ps1 -Version 2.1.0     # ra artifacts\: Setup.exe (cửa sổ cài + Inno Setup 6) và portable.zip
 ```
 
 ## Bên trong

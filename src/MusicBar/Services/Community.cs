@@ -20,6 +20,28 @@ public sealed record GalleryItem(int Id, string Slug, string Type, string Catego
     string DownloadUrl, string? PreviewUrl, string PageUrl, IReadOnlyList<GalleryAsset>? Assets = null)
 {
     public bool IsSkin => Type == "skin";
+
+    // What the gallery says about it since 2.0.6 (left empty by an older server).
+    /// <summary>Its hearts, and whether this app gave one.</summary>
+    public int Likes { get; init; }
+    public bool Liked { get; init; }
+    /// <summary>A skin that draws above the taskbar (its preview picture is the tall one).</summary>
+    public bool Tall { get; init; }
+    /// <summary>Came into the gallery in the last three days.</summary>
+    public bool Fresh { get; init; }
+    /// <summary>When it came into the gallery (approved): "120 downloads in 9 days".</summary>
+    public DateTimeOffset? Arrived { get; init; }
+    /// <summary>Its maker's page on the website, when they have one.</summary>
+    public string? CreatorUrl { get; init; }
+    /// <summary>On a ranked list: its place, and what it gathered over the list's period.</summary>
+    public int? Rank { get; init; }
+    public int WindowDownloads { get; init; }
+    public int WindowLikes { get; init; }
+    /// <summary>For one's own sendings: pending, approved or rejected; this week's numbers and its place on the week's hot list.</summary>
+    public string Status { get; init; } = "approved";
+    public int WeekDownloads { get; init; }
+    public int WeekLikes { get; init; }
+    public int? WeekRank { get; init; }
 }
 
 /// <summary>One of a gallery skin's layer files (a Lottie, an SVG, a picture), fetched into the skin's own folder.</summary>
@@ -73,15 +95,48 @@ public sealed class Community(AppSettings settings)
 
     // ------------------------------------------------------------------ gallery
 
-    public async Task<(IReadOnlyList<GalleryItem> Items, int Total)> GalleryAsync(string category, string sort, int page, CancellationToken ct)
+    /// <summary>
+    /// A page of the gallery. sort: hot (downloads and hearts over the last week), new, downloads or likes (all time);
+    /// query: words in the name, the maker or the tags. The device id goes along, so each look says whether this app
+    /// hearted it.
+    /// </summary>
+    public async Task<(IReadOnlyList<GalleryItem> Items, int Total)> GalleryAsync(string category, string sort, string query, int page, CancellationToken ct)
     {
         using var http = Client(TimeSpan.FromSeconds(15));
-        var url = $"{Server}/api/v1/gallery?category={Uri.EscapeDataString(category)}&sort={Uri.EscapeDataString(sort)}&page={page}&size=30";
-        using var response = await http.GetAsync(url, ct);
+        var url = $"{Server}/api/v1/gallery?category={Uri.EscapeDataString(category)}&sort={Uri.EscapeDataString(sort)}"
+                  + (sort is "downloads" or "likes" ? "&period=all" : "")
+                  + (query.Length > 0 ? "&q=" + Uri.EscapeDataString(query) : "") + $"&page={page}&size=30";
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("X-MB-Device", Device);
+        using var response = await http.SendAsync(request, ct);
         response.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
         var items = doc.RootElement.GetProperty("items").EnumerateArray().Select(Item).ToList();
         return (items, doc.RootElement.GetProperty("total").GetInt32());
+    }
+
+    /// <summary>Gives (or takes back) this app's heart on a look; the look's heart count after it, and whether it is given.</summary>
+    public async Task<(bool Liked, int Count)> HeartAsync(GalleryItem item, bool on, CancellationToken ct)
+    {
+        using var http = Client(TimeSpan.FromSeconds(10));
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{Server}/api/v1/items/{Uri.EscapeDataString(item.Slug)}/heart?on={(on ? 1 : 0)}");
+        request.Headers.Add("X-MB-Device", Device);
+        using var response = await http.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return (doc.RootElement.GetProperty("liked").GetBoolean(), doc.RootElement.GetProperty("count").GetInt32());
+    }
+
+    /// <summary>What this app sent to the gallery (and the looks of the account it was finished with), newest first.</summary>
+    public async Task<IReadOnlyList<GalleryItem>> MineAsync(CancellationToken ct)
+    {
+        using var http = Client(TimeSpan.FromSeconds(15));
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{Server}/api/v1/mine");
+        request.Headers.Add("X-MB-Device", Device);
+        using var response = await http.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return doc.RootElement.GetProperty("items").EnumerateArray().Select(Item).ToList();
     }
 
     /// <summary>One item by its slug (a musicbar:// link names it so); null when the gallery has no such item.</summary>
@@ -107,7 +162,31 @@ public sealed class Community(AppSettings settings)
                 .Select(x => new GalleryAsset(Str(x, "name"), Str(x, "sha256"), x.TryGetProperty("size", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetInt64() : 0,
                     Absolute(Str(x, "url")) ?? ""))
                 .ToList()
-            : null);
+            : null)
+    {
+        Likes = Int(e, "likes") ?? 0,
+        Liked = e.TryGetProperty("liked", out var liked) && liked.ValueKind == JsonValueKind.True,
+        Tall = e.TryGetProperty("tall", out var tall) && tall.ValueKind == JsonValueKind.True,
+        Fresh = e.TryGetProperty("fresh", out var fresh) && fresh.ValueKind == JsonValueKind.True,
+        Arrived = e.TryGetProperty("arrived_at", out var at) && at.ValueKind == JsonValueKind.Number && at.GetDouble() > 0
+            ? DateTimeOffset.FromUnixTimeMilliseconds((long)(at.GetDouble() * 1000)) : null,
+        CreatorUrl = Absolute(Str(e, "creator_url")),
+        Rank = Int(e, "rank"),
+        WindowDownloads = Pair(e, "window").A,
+        WindowLikes = Pair(e, "window").B,
+        Status = Str(e, "status") is { Length: > 0 } status ? status : "approved",
+        WeekDownloads = Pair(e, "week").A,
+        WeekLikes = Pair(e, "week").B,
+        WeekRank = Int(e, "week_rank"),
+    };
+
+    static int? Int(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) ? n : null;
+
+    /// <summary>A [downloads, hearts] pair the server sends for a period; zeros when it sends none.</summary>
+    static (int A, int B) Pair(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() == 2
+        && v[0].TryGetInt32(out int a) && v[1].TryGetInt32(out int b) ? (a, b) : (0, 0);
 
     // What a layer file may be called: the names the gallery takes (letters, digits, . _ -, a known kind).
     static readonly System.Text.RegularExpressions.Regex AssetName = new(
@@ -153,16 +232,34 @@ public sealed class Community(AppSettings settings)
         return new UTF8Encoding(false, true).GetString(bytes);
     }
 
+    /// <summary>The tile's shader is compiled and kept here already: it starts at once, no picture needed meanwhile.</summary>
+    public static bool PreviewShaderKept(GalleryItem item) =>
+        item.Sha256.Length == 64 && File.Exists(Path.Combine(CacheFolder, $"{item.Sha256[..32]}-{SkinLibrary.CompilerKey}.cso"))
+        && File.Exists(Path.Combine(CacheFolder, $"{item.Sha256[..32]}-{SkinLibrary.CompilerKey}.cso.head"));
+
     /// <summary>
     /// A gallery skin's shader for its tile: compiled once and kept by the file's checksum (and what the
     /// compiler was given), so the tile starts at once the next time, without downloading it again. Null
     /// when the skin doesn't compile.
     /// </summary>
-    public async Task<byte[]?> PreviewShaderAsync(GalleryItem item, CancellationToken ct)
+    /// <remarks>
+    /// Its "//!" header lines are kept beside the compiled shader: they give the headroom (a tile shows what it draws
+    /// above the taskbar too) and the engine 2.0 features (daytime, bloom, feedback...), without which such a skin draws
+    /// nothing in its tile. A shader kept before 2.0.6 has no header beside it: its source is fetched once more (a
+    /// preview fetch, not counted as a download).
+    /// </remarks>
+    public async Task<(byte[]? Bytecode, int Headroom, SkinFeatures? Features)> PreviewShaderAsync(GalleryItem item, CancellationToken ct)
     {
         var kept = item.Sha256.Length == 64 ? Path.Combine(CacheFolder, $"{item.Sha256[..32]}-{SkinLibrary.CompilerKey}.cso") : null;
-        if (kept != null && File.Exists(kept)) return await File.ReadAllBytesAsync(kept, ct);
+        if (kept != null && File.Exists(kept) && File.Exists(kept + ".head"))
+        {
+            var noted = await File.ReadAllTextAsync(kept + ".head", ct);
+            return (await File.ReadAllBytesAsync(kept, ct), SkinLibrary.HeadroomOf(noted), SkinLibrary.FeaturesOf(noted));
+        }
         var text = await FetchAsync(item, ct, preview: true);
+        int headroom = SkinLibrary.HeadroomOf(text);
+        var features = SkinLibrary.FeaturesOf(text);
+        var header = string.Join("\n", text.Split('\n').Take(40).Select(l => l.Trim()).Where(l => l.StartsWith("//!", StringComparison.Ordinal)));
         byte[]? bytecode;
         await CompileGate.WaitAsync(ct);
         try
@@ -173,8 +270,18 @@ public sealed class Community(AppSettings settings)
         {
             CompileGate.Release();
         }
-        if (bytecode != null && kept != null) SkinLibrary.Keep(kept, bytecode);
-        return bytecode;
+        if (bytecode != null && kept != null)
+        {
+            SkinLibrary.Keep(kept, bytecode);
+            try
+            {
+                await File.WriteAllTextAsync(kept + ".head", header, ct);
+            }
+            catch (IOException)
+            {
+            }
+        }
+        return (bytecode, headroom, features);
     }
 
     /// <summary>Downloads and keeps an item: a skin into the skins folder once it compiles, a preset into the presets folder.</summary>
