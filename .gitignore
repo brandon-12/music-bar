@@ -17,3 +17,6 @@ promo3d/
 
 # skin art: the private style research, toolbox and art guide for making skins (kept off the public repo)
 docs/skin-art/
+
+# lab: skin experiments, mockups and capture tools, kept on the PC
+lab/
