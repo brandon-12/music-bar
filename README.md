@@ -4,21 +4,26 @@
 
 Thanh taskbar nằm im ba mươi năm rồi. Cho nó hát đi.
 
-**Tải về:** [bản cài đặt](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.1.0-Setup.exe)
-hoặc [bản portable](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.1.0-portable.zip)
+**Tải về:** [bản cài đặt](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.2.0-Setup.exe)
+hoặc [bản portable](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.2.0-portable.zip)
 (Windows 10 2004 trở lên hoặc Windows 11, 64-bit, không cần cài .NET).
 
 **Hướng dẫn dùng:** [wiki tiếng Việt](https://github.com/lvt1693/music-bar/wiki), có ảnh từng tab cài
 đặt và phần hỏi đáp.
 
 **Trang web:** [musicbar.truclv.com](https://musicbar.truclv.com), có **kho giao diện** của cộng đồng
-(skin, visualizer, dải LED) để tải về hoặc đăng giao diện của bạn.
+(skin, visualizer, dải LED, kiểu lời) để tải về hoặc đăng giao diện của bạn.
 
 Thấy MusicBar hữu ích, muốn mời mình ly cà phê thì quét mã này nhé (VPBank · 178971468 · LE VAN TRUC).
 
 <img src="docs/donate.png" width="220" alt="Mã QR chuyển khoản VPBank, LE VAN TRUC, 178971468">
 
 **Có gì mới**
+
+**2.2.0** · 24/12/2026
+- [x] **TỰ TẠO KIỂU LỜI BÀI HÁT:** ảnh, SVG, Lottie, font, shader, điều khiển được từng con chữ ([hướng dẫn](docs/lyrics.md))
+- [x] 7 kiểu lời mẫu để mở ra học, có cả cây rơi chữ
+- [x] Kho có mục Kiểu lời: đăng kiểu của bạn, thử kiểu của người khác
 
 **2.1.0** · 21/12/2026
 - [x] Lời hát lên trên taskbar với 8 kiểu: tin nhắn, karaoke 9X, đĩa than, biển neon…
@@ -29,11 +34,6 @@ Thấy MusicBar hữu ích, muốn mời mình ly cà phê thì quét mã này n
 - [x] Chia sẻ skin có headroom thì clip có cả phần nhô lên
 - [x] Ô skin có layer trong kho của app hiện đúng hình
 - [x] Kho tự làm preview cho skin 2.0, khung cao cho skin có headroom
-
-**2.0.4** · 14/12/2026
-- [x] Skin trang trí: không mở nhạc vẫn đẹp, tắt nhạc vẫn ở lại
-- [x] 4 skin trang trí mới trên kho, sáng trưa chiều tối theo đúng giờ máy
-- [x] Visualizer, dải LED, thanh tiến trình về đúng tab của mình
 
 Các bản cũ hơn xem ở [CHANGELOG](CHANGELOG.md).
 
@@ -98,6 +98,8 @@ MusicBar đọc thẳng VLC. Không có nhạc thì nó lặn mất, taskbar v�
 - **Lời bay lên trên taskbar** (từ 2.1.0), 8 kiểu: tin nhắn, karaoke 9X, bình luận bay, đĩa than,
   bảng lật sân bay, băng giấy máy chữ, biển neon, bảng LED chạy chữ. Chọn trong **Cài đặt → Lời bài
   hát**, có khung xem trước chạy thật từng kiểu.
+- **TỰ TẠO KIỂU LỜI BÀI HÁT** (từ 2.2.0): không ưng kiểu có sẵn thì tự làm, không cần biết code, rồi
+  đăng lên kho (chi tiết ở dưới).
 - **Kiểu chữ tự chọn:** cỡ, màu, độ đậm, viền (nhỏ là viền sắc, lớn là quầng mềm), và 10
   phông miễn phí đủ dấu tiếng Việt: Be Vietnam Pro, Lexend, Montserrat, Quicksand, Nunito,
   Comfortaa, Playfair Display, Lora, Dancing Script, Pacifico.
@@ -201,6 +203,22 @@ Dòng `//! kind` đầu file cho skin vào đúng tab: `progress` (thanh tiến 
 (dải LED) hay `skin`, loại trang trí chạy cả khi không có nhạc (từ 2.0.4). Thêm `//! daytime` là
 skin đọc được giờ trên máy (`daytime()`), để tự chuyển ngày đêm theo đồng hồ thật.
 
+### TỰ TẠO KIỂU LỜI BÀI HÁT
+
+Lời hiện phía trên taskbar cũng tự làm được (từ 2.2.0). Một kiểu lời là một file `.hlsl` ghi
+`//! kind: lyrics`, làm được từ dễ tới khó:
+
+- **Không cần code:** vài dòng khai báo chữ, kèm ảnh, SVG, Lottie, font của bạn. Chữ rơi từ cành cây, bay
+  từ góc màn hình về, có con vật nhảy theo từng chữ.
+- **Shader:** vẽ nền, hoặc lấy chính con chữ làm chất liệu, cho nó cháy, tan, ngập nước.
+- **Hàm `letter()`:** cầm lái từng ký tự, nằm đâu, xoay, to nhỏ, màu gì, ra trước hay khuất sau.
+
+Vào **Cài đặt → Lời bài hát**, bấm **Lấy kiểu mẫu** để có 7 kiểu mở ra học, **Nhập kiểu lời…** để thêm file
+của bạn, **Chia sẻ** để đăng lên kho. Cách viết và câu lệnh dán cho AI nằm trong
+[hướng dẫn kiểu lời](docs/lyrics.md).
+
+### Bộ vẽ skin
+
 **Bộ vẽ skin** (Cài đặt → Chung): mặc định **Tự động**, skin nào vừa với pixel shader 3.0 thì vẽ bằng
 hiệu ứng của WPF như trước (nhẹ nhất), skin quá lớn so với nó thì tự chuyển sang **Direct3D 11** (shader
 model 5, gần như không giới hạn độ lớn, tốn thêm khoảng 35 MB RAM chỉ trong lúc skin đó chạy). Chọn được
@@ -208,7 +226,7 @@ Luôn dùng Direct3D 11 hoặc Chỉ cách cũ.
 
 ## Cài
 
-- **Bản cài đặt** (`MusicBar-2.1.0-Setup.exe`): cài cho riêng tài khoản của bạn vào
+- **Bản cài đặt** (`MusicBar-2.2.0-Setup.exe`): cài cho riêng tài khoản của bạn vào
   `%LOCALAPPDATA%\Programs\MusicBar` (đổi được ở *Tùy chỉnh thư mục, lối tắt*), không hỏi quyền admin,
   có mục trong Start (thêm lối tắt màn hình nền nếu muốn) và gỡ được trong Cài đặt → Ứng dụng; lúc gỡ có ô
   xoá luôn cài đặt và skin đã tải. Cài đè hay gỡ đi thì MusicBar được báo thoát trước, để trả taskbar
@@ -220,7 +238,7 @@ Luôn dùng Direct3D 11 hoặc Chỉ cách cũ.
   được giữ). Thoát app bình thường thì chỉ trả những gì MusicBar giữ lúc đang chạy (taskbar trong
   suốt, khay gộp, chế độ sáng / tối nó tự đổi); cỡ và kiểu căn taskbar bạn chọn trong MusicBar vẫn
   để nguyên vì đó là lựa chọn của bạn.
-- **Bản portable** (`MusicBar-2.1.0-portable.zip`): giải nén ra đâu cũng được, chạy
+- **Bản portable** (`MusicBar-2.2.0-portable.zip`): giải nén ra đâu cũng được, chạy
   `MusicBar.exe`.
 
 **Cập nhật:** từ bản 1.4, MusicBar tự xem có bản mới mỗi lần chạy (từ 1.8.2 hỏi
@@ -409,7 +427,7 @@ C++") cho module taskbar Windows 11.
 ```powershell
 dotnet build src/MusicBar/MusicBar.csproj
 dotnet run --project src/MusicBar -- --demo
-.\installer\build.ps1 -Version 2.1.0     # ra artifacts\: Setup.exe (cửa sổ cài + Inno Setup 6) và portable.zip
+.\installer\build.ps1 -Version 2.2.0     # ra artifacts\: Setup.exe (cửa sổ cài + Inno Setup 6) và portable.zip
 ```
 
 ## Bên trong
@@ -447,6 +465,7 @@ src/MusicBar/
   Views/LyricsPresenter.cs      lời bài hát và các hiệu ứng;  WordStackPresenter.cs cho taskbar dọc
   Views/TaskbarOverlay.cs       điều phối: xếp lớp, màu, lời, menu
   Views/TaskbarOverlays.cs      một overlay cho mỗi taskbar được chọn
+  Views/LyricsSkinView.cs       kiểu lời tự làm (LyricSkinSpec đọc khai báo, LetterMover chạy letter())
   Views/LyricsPanelWindow       bảng lời cả bài, tìm lyrics bằng tay
   Views/RecapWindow             card tổng kết năm;  RecapBannerWindow banner cuối năm
   Views/Face/                   cái mặt: FaceBrain (tâm trạng), FaceRig (chuyển động), FacePainters (8 kiểu),

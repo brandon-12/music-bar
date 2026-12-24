@@ -40,6 +40,7 @@ float4 main(float2 uv : TEXCOORD) : COLOR
     - `led`: dải LED RGB (nằm chung tab với các dải LED có sẵn).
     - `skin`: **đồ trang trí** (từ 2.0.4), làm ra để đẹp cả khi không có nhạc. Xem
       [Skin trang trí](#skin-trang-trí-kind-skin).
+    - `lyrics`: kiểu lời bài hát phía trên taskbar, có cách khai báo riêng, xem [Tự làm kiểu lời](lyrics.md).
   - `description`: một câu mô tả.
 - Hàm `main` chạy cho **từng điểm ảnh** và trả về màu của điểm đó.
 - MusicBar tự thêm phần khai báo đầu vào ở trên file, bạn không cần viết lại.

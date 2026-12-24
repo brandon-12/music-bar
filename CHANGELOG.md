@@ -3,6 +3,37 @@
 Mới nhất ở trên. Bản cài và bản portable của từng bản có ở trang
 [Releases](https://github.com/lvt1693/music-bar/releases).
 
+## 2.2.0 · 24/12/2026
+
+**Mới**
+
+- **TỰ TẠO KIỂU LỜI BÀI HÁT:** lời hiện lên trên taskbar kiểu gì giờ là do bạn nghĩ ra. Không biết code cũng làm
+  được: ghi vài dòng khai báo, thả thêm ảnh, SVG, Lottie, font của bạn vào là chữ rơi từ cành cây xuống, bay từ góc
+  màn hình về, có con vật nhảy theo từng chữ. Biết code thì viết shader cho chữ cháy, chữ ngập nước, hoặc dùng hàm
+  `letter()` cầm lái từng ký tự: nằm đâu, xoay, to nhỏ, màu gì, bay ra trước hay khuất ra sau. Làm theo
+  [hướng dẫn](docs/lyrics.md), trong đó có sẵn câu lệnh để dán cho ChatGPT, Claude hay Gemini viết hộ.
+- **7 kiểu lời mẫu để mở ra học:** Bóng nhảy, Phụ đề triệu view, Phụ đề phim, Chữ đựng nước, Chữ cháy, Cây rơi chữ
+  (chữ kết trên cành đào, hát tới chữ nào chữ đó chao xuống) và Vành đai lời ca (ảnh bìa hóa hành tinh, lời quấn
+  quanh như vành đai sao Thổ). Vào **Cài đặt → Lời bài hát**, bấm **Lấy kiểu mẫu**. Sửa file rồi lưu là thấy đổi ngay.
+- **Kho có mục Kiểu lời:** làm xong bấm **Chia sẻ**, app tự quay đoạn xem trước rồi gửi lên. Duyệt xong là nằm trong
+  mục Kiểu lời, trong app lẫn trên [web](https://musicbar.truclv.com/gallery), ai thích thì bấm Áp dụng. Mở hàng
+  có sẵn Tin nhắn, Băng giấy máy chữ và Bảng lật sân bay, tải về mở ra xem cách làm được luôn.
+
+Kiểu lời tự làm cần lời có mốc thời gian và taskbar nằm ngang; phần shader cần card đồ họa chạy được Direct3D 11.
+
+**Sửa lỗi**
+
+- Lời đã lên trên taskbar thì không còn chỗ nào bấm để xem lời cả bài. Giờ có nút lời ngay cạnh ảnh bìa.
+
+**In English:** MAKE YOUR OWN LYRIC STYLES: how the words look above the taskbar is now up to you. No code needed: a
+few lines of text plus your own pictures, SVG, Lottie and fonts, and words fall from a tree, fly in from a corner of
+the screen, or bounce a character from word to word. If you write shaders, set the letters on fire or fill them with
+water, or steer every single letter with a `letter()` function: where it is, its turn, size and colour, in front or
+behind. The guide has a prompt to paste into ChatGPT, Claude or Gemini. Seven samples to learn from (Settings →
+Lyrics → Add the samples), and the gallery has a new section, Lyric styles, to share yours and try other people's; Messages, Typewriter tape and Departure board are there to start with.
+Fixed: with the lyrics above the taskbar there was nowhere to click for the whole song's lyrics; there is now a
+lyrics button beside the cover.
+
 ## 2.1.0 · 21/12/2026
 
 **Mới**

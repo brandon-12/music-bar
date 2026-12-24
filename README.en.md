@@ -4,14 +4,19 @@
 
 The taskbar has sat still for thirty years. Let it sing.
 
-**Download:** [installer](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.1.0-Setup.exe)
-or [portable zip](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.1.0-portable.zip)
+**Download:** [installer](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.2.0-Setup.exe)
+or [portable zip](https://github.com/lvt1693/music-bar/releases/latest/download/MusicBar-2.2.0-portable.zip)
 (Windows 10 2004 or later, or Windows 11, 64-bit; no .NET to install).
 
 **Website:** [musicbar.truclv.com](https://musicbar.truclv.com), with the community **gallery**
-(skins, visualizers, LED strips) to download from or share yours.
+(skins, visualizers, LED strips, lyric styles) to download from or share yours.
 
 **What's new**
+
+**2.2.0** · 24 Dec 2026
+- [x] **MAKE YOUR OWN LYRIC STYLES:** pictures, SVG, Lottie, fonts, shaders, control of every letter ([guide](docs/lyrics.md))
+- [x] 7 sample styles to learn from, a tree that drops the words among them
+- [x] A Lyric styles section in the gallery: share yours, try other people's
 
 **2.1.0** · 21 Dec 2026
 - [x] Lyrics above the taskbar in 8 styles: chat, 9X karaoke, vinyl, neon sign…
@@ -22,11 +27,6 @@ or [portable zip](https://github.com/lvt1693/music-bar/releases/latest/download/
 - [x] Sharing a skin with headroom records the part above the taskbar too
 - [x] Skins with layers show their real look in the app's gallery
 - [x] The gallery makes previews for 2.0 skins, tall ones for skins with headroom
-
-**2.0.4** · 14 Dec 2026
-- [x] Decoration skins: still pretty with no music, still there when you stop it
-- [x] 4 new decoration skins in the gallery, morning to night with your PC's real clock
-- [x] Visualizers, LED strips and progress bars each land in their own tab
 
 Older versions are in the [CHANGELOG](CHANGELOG.md) (in Vietnamese; each
 [release](https://github.com/lvt1693/music-bar/releases) on GitHub ends with a paragraph in English).
@@ -104,6 +104,8 @@ Vietnamese.
 - **Lyrics above the taskbar** (from 2.1.0), 8 styles: a chat, 9X karaoke, flying comments, a vinyl
   record, an airport departure board, a typewriter tape, a neon sign, an LED shop sign. Pick one in
   **Settings → Lyrics**, with a live preview of each.
+- **MAKE YOUR OWN LYRIC STYLES** (from 2.2.0): none of those feels like you? Make one, no code needed, and
+  share it in the gallery (more below).
 - **Your own type:** size, color, weight, outline (thin is a crisp edge, wide is a soft halo),
   and 10 free fonts with full Vietnamese diacritics: Be Vietnam Pro, Lexend, Montserrat,
   Quicksand, Nunito, Comfortaa, Playfair Display, Lora, Dancing Script, Pacifico.
@@ -210,6 +212,22 @@ The `//! kind` line at the top of the file puts a skin in its tab: `progress`, `
 LED strip) or `skin`, a decoration that runs with no music too (from 2.0.4). Add `//! daytime` and the
 skin can read the PC's time of day (`daytime()`), to turn day into night with the real clock.
 
+### MAKE YOUR OWN LYRIC STYLES
+
+How the lyrics look above the taskbar is yours to make too (from 2.2.0). A lyric style is a `.hlsl` file
+that says `//! kind: lyrics`, and it can be as simple or as wild as you like:
+
+- **No code:** a few lines describing the text, with your own pictures, SVG, Lottie and fonts. Words fall from
+  a tree, fly in from a corner of the screen, or have a character bounce along on them.
+- **A shader:** paint behind the words, or use the letters themselves: burn them, melt them, fill them with water.
+- **A `letter()` function:** steer every letter, its place, turn, size and color, in front or behind.
+
+In **Settings → Lyrics**, **Add the samples** gives you 7 to open and learn from, **Import a style…** adds your
+file, and **Share it** sends it to the gallery. The [lyric style guide](docs/lyrics.md) is in Vietnamese and has
+a prompt to paste into ChatGPT / Claude / Gemini.
+
+### Skin renderer
+
 **Skin renderer** (Settings → General): **Automatic** by default. A skin that fits pixel shader 3.0 is drawn
 as a WPF effect as before (the lightest way); one too big for it moves to **Direct3D 11** on its own (shader
 model 5, next to no size limit, about 35 MB more RAM only while that skin runs). Always Direct3D 11 and
@@ -217,7 +235,7 @@ Classic only can be picked too.
 
 ## Install
 
-- **Installer** (`MusicBar-2.1.0-Setup.exe`): installs for your account only, in
+- **Installer** (`MusicBar-2.2.0-Setup.exe`): installs for your account only, in
   `%LOCALAPPDATA%\Programs\MusicBar` (change it under *Choose folder and shortcuts*), no admin prompt,
   with a Start menu entry (and a desktop shortcut if you like), and uninstalls from Settings → Apps,
   with a box to also delete your settings and downloaded skins. Before installing over it or uninstalling, MusicBar is asked to quit, so
@@ -229,7 +247,7 @@ Classic only can be picked too.
   (then your choice stays). A normal exit only hands back what MusicBar holds while it runs (the
   transparent taskbar, the folded tray, the light or dark mode it switched); a taskbar size or
   alignment you chose in MusicBar stays, since that was your choice.
-- **Portable** (`MusicBar-2.1.0-portable.zip`): unzip anywhere and run `MusicBar.exe`.
+- **Portable** (`MusicBar-2.2.0-portable.zip`): unzip anywhere and run `MusicBar.exe`.
 
 **Updates:** from 1.4 on, MusicBar checks for a new version every time it starts (from 1.8.2 it asks
 [musicbar.truclv.com](https://musicbar.truclv.com) first and downloads the installer from there, GitHub when the site can't be reached) (and once a day while
@@ -434,7 +452,7 @@ C++" workload) for the Windows 11 taskbar module.
 ```powershell
 dotnet build src/MusicBar/MusicBar.csproj
 dotnet run --project src/MusicBar -- --demo
-.\installer\build.ps1 -Version 2.1.0     # into artifacts\: Setup.exe (setup window + Inno Setup 6) and portable.zip
+.\installer\build.ps1 -Version 2.2.0     # into artifacts\: Setup.exe (setup window + Inno Setup 6) and portable.zip
 ```
 
 ## Inside
@@ -472,6 +490,7 @@ src/MusicBar/
   Views/LyricsPresenter.cs      lyrics and their effects;  WordStackPresenter.cs for vertical taskbars
   Views/TaskbarOverlay.cs       ties it together: layering, colors, lyrics, menu
   Views/TaskbarOverlays.cs      one overlay per chosen taskbar
+  Views/LyricsSkinView.cs       lyric styles people make (LyricSkinSpec reads them, LetterMover runs letter())
   Views/LyricsPanelWindow       the whole song's lyrics, manual lyrics search
   Views/RecapWindow             the year-in-music card;  RecapBannerWindow the year-end banner
   Views/Face/                   the face: FaceBrain (moods), FaceRig (motion), FacePainters (8 looks),
